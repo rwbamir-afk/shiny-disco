@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1c3327">
-<meta name="description" content="پیکسل امپایر ۵ — بازی استراتژیک مینی‌اپ تلگرام: در عصر جنگ‌های بزرگ در جبهه‌های هفتگی بجنگ، به لیگ‌های رقابتی صعود کن، تورنمنت ببر، با اتحادت رِید گروهی بزن و امپراتوری‌ات را بساز.">
-<title>پیکسل امپایر ۵ | Pixel Empire</title>
+<meta name="description" content="پیکسل امپایر ۵٫۵ — بازی استراتژیک مینی‌اپ تلگرام: در عصر پهلوانان و شاهان، هفت‌خوان رستم را بگذران، رخش را زین کن، آهنگری کاوه را برپا کن، با آهن و کریستال بساز، سه راه شاهان را برگزین و با شگفتی‌های بزرگ و کرونیکل جهان امپراتوری‌ات را جاودان کن.">
+<title>پیکسل امپایر ۵٫۵ | Pixel Empire</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1712;color:#f4ecd2;font-family:Vazirmatn,"Vazirmatn FD","Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -395,6 +395,7 @@ input{font-family:inherit}
     <button class="sbtn" id="heroesBtn" data-act="heroes" aria-label="قهرمانان و مجموعه"><img data-ic="crown" alt=""><span id="heroBadge" class="bdg green hidden"></span></button>
     <button class="sbtn" id="seasonBtn" data-act="season" aria-label="فصل و رویدادها"><img data-ic="star" alt=""><span id="seasonBadge" class="bdg hidden"></span></button>
     <button class="sbtn" id="gwBtn" data-act="v5hub" aria-label="تالار جنگ بزرگ"><img data-ic="sword" alt=""><span id="gwBadge" class="bdg hidden"></span></button>
+    <button class="sbtn" id="v55Btn" data-act="v55hub" aria-label="امپراتوری ۵٫۵"><img data-ic="crown" alt=""><span id="v55Badge" class="bdg hidden"></span></button>
     <button class="sbtn" data-act="leaderboard" aria-label="جدول افتخار"><img data-ic="trophy" alt=""></button>
   </div>
 
@@ -438,8 +439,10 @@ input{font-family:inherit}
   // 0. Environment / constants
   // ------------------------------------------------------------------
   var TG = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-  var APP_VERSION = '5.0.0';
-  var SAVE_KEY = 'pixel_empire_save_v5';          // v3 saves live here (v1/v2 keys are read-only from now on)
+  var APP_VERSION = '5.5.0';
+  var SAVE_KEY = 'pixel_empire_save_v5_5';        // v5.5 saves live here (v5 and older keys are read-only from now on)
+  var SAVE_V5_KEY = 'pixel_empire_save_v5';       // legacy v5 save: read once for migration
+  var SAVE_V5_BACKUP_KEY = 'pixel_empire_save_v5_backup'; // untouched copy of the v5 save before migration
   var SAVE_V4_KEY = 'pixel_empire_save_v4';       // legacy v4 save: read once for migration
   var SAVE_V4_BACKUP_KEY = 'pixel_empire_save_v4_backup'; // untouched copy of the v4 save before migration
   var SAVE_V3_KEY = 'pixel_empire_save_v3';       // legacy v3 save: read once for migration
@@ -448,7 +451,7 @@ input{font-family:inherit}
   var SAVE_V2_BACKUP_KEY = 'pixel_empire_save_v2_backup'; // untouched copy of the v2 save before migration
   var SAVE_V1_KEY = 'pixel_empire_save_v1';       // legacy v1 save: read once for migration
   var SAVE_BACKUP_KEY = 'pixel_empire_save_v1_backup'; // untouched copy of the v1 save before migration
-  var SAVE_VERSION = 5;
+  var SAVE_VERSION = 55;
   var DAY_LEN = 240;                    // seconds per in-game day (4 real minutes)
   var SEASONS = ['بهار', 'تابستان', 'پاییز', 'زمستان'];
   var BIOME_NAMES = ['دشت‌ها', 'جنگل انبوه', 'برفزار شمالی', 'کویر جنوبی', 'کوهستان سنگی', 'بیشه جادویی', 'سرزمین اژدها'];
@@ -568,7 +571,19 @@ input{font-family:inherit}
     gem: { p: { a: '#7fe0ff', b: '#2f86d6', c: '#d8f6ff' }, r: ['........', '..aaaa..', '.abccba.', 'abccccba', '.abccba.', '..abba..', '...aa...', '........'] },
     hourglass: { p: { a: '#c9a26a', b: '#ffd23f' }, r: ['aaaaaaaa', '.abbbba.', '..abba..', '...aa...', '...aa...', '..abba..', '.abbbba.', 'aaaaaaaa'] },
     bell: { p: { a: '#ffd23f', b: '#8a5a12' }, r: ['...aa...', '..aaaa..', '.abbbba.', '.abbbba.', '.abbbba.', '.abbbba.', '..aaaa..', '...aa...'] },
-    wheel: { p: { a: '#ffd23f', b: '#e0523f', c: '#5db2ff', d: '#8fe06a' }, r: ['..aabb..', '.aabbcc.', 'aabbccdd', 'abbccdda', 'bbccddaa', 'bccddaab', '.ccddaa.', '..ddaa..'] }
+    wheel: { p: { a: '#ffd23f', b: '#e0523f', c: '#5db2ff', d: '#8fe06a' }, r: ['..aabb..', '.aabbcc.', 'aabbccdd', 'abbccdda', 'bbccddaa', 'bccddaab', '.ccddaa.', '..ddaa..'] },
+    // ---- v5.5 icons ----
+    iron: { p: { a: '#3a4550', b: '#8a99a8', c: '#d5e0e8' }, r: ['........', '........', '.aaaaaa.', 'abbbbbba', 'abcccbba', '.abbbba.', '..aaaa..', '........'] },
+    crystal: { p: { a: '#2f86d6', b: '#7fe0ff', c: '#e8fbff' }, r: ['...aa...', '..abba..', '.abccba.', 'abccccba', '.abccba.', '..abba..', '...aa...', '........'] },
+    armor: { p: { a: '#6a7280', b: '#c0c8d0', c: '#ffd23f' }, r: ['.aa..aa.', 'abbaabba', 'abbbbbba', 'abbcbbba', 'abbbbbba', '.abbbba.', '..abba..', '...aa...'] },
+    warhorse: { p: { a: '#5a3a22', b: '#8a5a34', c: '#e8d9a8' }, r: ['.....a..', '....aa..', '...aba..', '..abba..', '.abbba..', 'abbbba..', 'ab.abb..', 'a...a...'] },
+    banner: { p: { a: '#8a5a12', b: '#c9a23a', c: '#e0523f' }, r: ['a.......', 'abbbbbb.', 'abcccbb.', 'abbbbbb.', 'abcccbb.', 'abbbbbb.', 'a.......', 'a.......'] },
+    scroll: { p: { a: '#8a5a2a', b: '#f4ecd2', c: '#c9a26a' }, r: ['........', 'aaaaaaa.', 'abbbbba.', 'accccba.', 'abbbbba.', 'accccba.', 'abbbbba.', 'aaaaaaa.'] },
+    anvil: { p: { a: '#3a4550', b: '#8a99a8', c: '#ff8a2a' }, r: ['........', '.aaaaaa.', 'abbbbbba', '.abbbba.', '...aa...', '...aa...', '..aaaa..', '.aaaaaa.'] },
+    hospital: { p: { a: '#cfd5d9', b: '#e0523f', c: '#ffffff' }, r: ['...aa...', '..aaaa..', 'aabbbbaa', 'aabbbbaa', 'aaabbaaa', 'aaaaaaaa', '.aaaaaa.', '..aaaa..'] },
+    warehouse: { p: { a: '#7a4a22', b: '#c9a26a', c: '#ffd23f' }, r: ['..aaaa..', '.abbbba.', 'aaaaaaaa', 'abbbbbba', 'abbccbba', 'abbbbbba', 'abbbbbba', '.aaaaaa.'] },
+    bridge: { p: { a: '#8a5a2a', b: '#c9a26a', c: '#2f86d6' }, r: ['........', 'a......a', 'abbbbbba', 'a......a', 'a......a', 'abbbbbba', 'a......a', 'a......a'] },
+    persepolis: { p: { a: '#c9a26a', b: '#f2e2b8', c: '#8a6a3a' }, r: ['..aaaa..', '.abbbba.', 'abbbbbba', 'a.b..b.a', 'a.b..b.a', 'abbbbbba', 'aaaaaaa.', '........'] }
   };
   var _iconCache = {};
   function icon(name) {
@@ -1513,6 +1528,372 @@ input{font-family:inherit}
       'dddddddddddddddd',
       'SSSSSSSSSSSSSSSS',
       'dddddddddddddddd'
+    ],
+
+    // ---------- v4/v5/v5.5 buildings ----------
+    kavehforge: [
+      '................',
+      '..........KK....',
+      '..........KK....',
+      '.........KKKK...',
+      '.........KddK...',
+      '........KddddK..',
+      '........KdSSdK..',
+      '.......KdSSSSdK.',
+      '...RRRRKSSSSSSK.',
+      '..RRRRRRSSSSSS..',
+      '.RRRRRRRRSSSSS..',
+      '.rrrrrrrrSSSSS..',
+      '.SSSSSSSSSSSSS..',
+      '.SsSSSSSSSSSSs..',
+      '.SSSSoooSSSSSS..',
+      '.SSSoYLYoSSSSS..',
+      '.SSSoYLYoSSSSS..',
+      '.SSSSoooSSSSSS..',
+      '.SSSSSSSSSSSSS..',
+      '.SSKKSSSSSSKKS..',
+      '.SSSSSSSSSSSSS..',
+      '.ddddddddddddd..',
+      '..ddddddddddd...',
+      '................'
+    ],
+    commanderpalace: [
+      '................',
+      '..Y..........Y..',
+      '.YRY........YRY.',
+      '.YRY........YRY.',
+      '..S..........S..',
+      '......YYYY......',
+      '.....YLLLLY.....',
+      '....YLLLLLLY....',
+      '...YLLLLLLLLY...',
+      '..SSSSSSSSSSSS..',
+      '.SSSSSSSSSSSSSS.',
+      '.SssssssssssssS.',
+      '.SSSSSSSSSSSSSS.',
+      '.SKKSSSSSSSSKKS.',
+      '.SKKSSSSSSSSKKS.',
+      '.SKKSSSHHSSSKKS.',
+      '.SKKSSSHHSSSKKS.',
+      '.SKKSSSHHSSSKKS.',
+      '.SSSSSSHHSSSSSS.',
+      '.SSSSSSHHSSSSSS.',
+      '.SSSSSSHHSSSSSS.',
+      '.dddddddddddddd.',
+      '.dddddddddddddd.',
+      '................'
+    ],
+    warehouse: [
+      '................',
+      '................',
+      '...bbbbbbbbbb...',
+      '..bWWWWWWWWWWb..',
+      '.bWWWWWWWWWWWWb.',
+      '.bwwwwwwwwwwwwb.',
+      '.bWcCCCCCCCCcWb.',
+      '.bWcCCCCCCCCcWb.',
+      '.bWcCCCCCCCCcWb.',
+      '.bWcCCCCCCCCcWb.',
+      '.bWcCCCCCCCCcWb.',
+      '.bWcCCCCCCCCcWb.',
+      '.bWWWWWWWWWWWWb.',
+      '.bwwwwwwwwwwwwb.',
+      '.bWWbYYYYYYbWWb.',
+      '.bWWbYLLLLYbWWb.',
+      '.bWWbYLLLLYbWWb.',
+      '.bWWbYLLLLYbWWb.',
+      '.bWWbYLLLLYbWWb.',
+      '.bWWbYLLLLYbWWb.',
+      '.bWWbYYYYYYbWWb.',
+      '.bbbbbbbbbbbbbb.',
+      '.dddddddddddddd.',
+      '................'
+    ],
+    hospital: [
+      '................',
+      '................',
+      '......AAAA......',
+      '.....AAAAAA.....',
+      '....AAAAAAAA....',
+      '...AAAAAAAAAA...',
+      '..AAAAAAAAAAAA..',
+      '.AAAAAAbbAAAAAA.',
+      '.AAAAAAbbAAAAAA.',
+      '.AAAAbbbbbbAAAA.',
+      '.AAAAbbbbbbAAAA.',
+      '.AAAAAAbbAAAAAA.',
+      '.AAAAAAbbAAAAAA.',
+      '.SSSSSSSSSSSSSS.',
+      '.SssSSSSSSSSssS.',
+      '.SssSSSSSSSSssS.',
+      '.SssSSSSSSSSssS.',
+      '.SssSSSSSSSSssS.',
+      '.SssSSSSSSSSssS.',
+      '.SssSSSSSSSSssS.',
+      '.SssSSSSSSSSssS.',
+      '.dddddddddddddd.',
+      '................',
+      '................'
+    ],
+    bannerhall: [
+      '................',
+      '.Y...........Y..',
+      '.YR.........YR..',
+      '.YRR........YRR.',
+      '.YRR........YRR.',
+      '.Y.R........Y.R.',
+      '.Y..........Y...',
+      '.Y..........Y...',
+      '.Y....bbbb..Y...',
+      '.Y...bWWWWb.Y...',
+      '.Y..bWWWWWWbY...',
+      '.Y..bWCCCCWbY...',
+      '.Y..bWCCCCWbY...',
+      '.Y..bWCCCCWbY...',
+      '.Y..bWCCCCWbY...',
+      '.Y..bWWWWWWbY...',
+      '.Y..bWWWWWWbY...',
+      '.Y..bWKKKKWbY...',
+      '.Y..bWKKKKWbY...',
+      '.Y..bWKKKKWbY...',
+      '.Y..bbbbbbbbY...',
+      '.dddddddddddddd.',
+      '.dddddddddddddd.',
+      '................'
+    ],
+    ironmine: [
+      '................',
+      '................',
+      '..............S.',
+      '.......SSS...SS.',
+      '.....SSSSSSsSSS.',
+      '....SSsSSsSSSSS.',
+      '...SSsSSSsSSSSs.',
+      '..SSsSSsSSSSSSS.',
+      '.SSsSSsSSsSSSSs.',
+      '.SSSSSSsSSSsSSS.',
+      '.SSsSSSSSSsSSSS.',
+      '.SSSSsSSsSSSSSs.',
+      '.SSsSSsSSSSSsSS.',
+      '.SSKKKSSSSSSSSS.',
+      '.SKKKKKSSSSSSSS.',
+      '.SKKKKKSSSSSSSS.',
+      '.SKKKKKSSSSSSSs.',
+      '.SKKKKKSSSSSSSS.',
+      '.SKKKKKSSSSSSSS.',
+      '.dddddddddddddd.',
+      '...wYYYYYw......',
+      '..wYYbYbYYw.....',
+      '...wwwwwww......',
+      '................'
+    ],
+    crystalmine: [
+      '................',
+      '.......Q........',
+      '......QQQ.......',
+      '.....QQqQQ......',
+      '....QQqQQQQ.....',
+      '...SSQQQQQSS....',
+      '..SSSQQQSSSSS...',
+      '.SSsSSSSSSSSSS..',
+      '.SSSSSSsSSSSSSS.',
+      '.SSsSSSSSSsSSSS.',
+      '.SSSSSsSSSSSSSs.',
+      '.SSsSSSSSSSSSSS.',
+      '.SSSSSSSSsSSSSS.',
+      '.SKKKKSSSSSSSSS.',
+      '.SKKKKKSSSSSSSS.',
+      '.SKKKKKSSSSSsSS.',
+      '.SKKKKKSSSSSSSS.',
+      '.SKKKKKSSSSSSSS.',
+      '.SKKKKKSSSSSSSS.',
+      '.dddddddddddddd.',
+      '...Q..QQ..Q.....',
+      '..QQQ.QQQ.QQQ...',
+      '................',
+      '................'
+    ],
+    woodwall: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '..w..w..w..w....',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wWw.wWw.wWw.wWw',
+      '.wwwwwwwwwwwwww.',
+      '.dddddddddddddd.'
+    ],
+    stonewall: [
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '..S..S..S..S....',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.dddddddddddddd.',
+      '.dddddddddddddd.',
+      '................'
+    ],
+    romanwall: [
+      '................',
+      '................',
+      '..R...R...R.....',
+      '.RRR.RRR.RRR....',
+      '..Y...Y...Y.....',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.Sss.Sss.Sss.Sss',
+      '.SSS.SSS.SSS.SSS',
+      '.dddddddddddddd.',
+      '.dddddddddddddd.',
+      '................',
+      '................'
+    ],
+    persepolis: [
+      '................',
+      '.....YYYYYY.....',
+      '....YLLLLLLY....',
+      '...YYLLLLLLYY...',
+      '..SSSSSSSSSSSS..',
+      '..S.S.S.S.S.S...',
+      '..S.S.S.S.S.S...',
+      '..S.S.S.S.S.S...',
+      '..S.S.S.S.S.S...',
+      '..S.S.S.S.S.S...',
+      '..S.S.S.S.S.S...',
+      '..S.S.S.S.S.S...',
+      '..S.S.S.S.S.S...',
+      '..S.S.S.S.S.S...',
+      '.SSSSSSSSSSSSSS.',
+      '.SssssssssssssS.',
+      '..SSSSSSSSSSSS..',
+      '...SssssssssS...',
+      '....SSSSSSSS....',
+      '.....SssssS.....',
+      '......SSSS......',
+      '.dddddddddddddd.',
+      '.dddddddddddddd.',
+      '................'
+    ],
+    siratbridge: [
+      '................',
+      '................',
+      '................',
+      '....YYYYYY......',
+      '...Y......Y.....',
+      '..Y........Y....',
+      '.Y..........Y...',
+      '.Y..........Y...',
+      'Y............Y..',
+      'Y............Y..',
+      'SSSSSSSSSSSSSSSS',
+      'SssssssssssssssS',
+      '.qqqqqqqqqqqqqq.',
+      '.QQQQQQQQQQQQQQ.',
+      '.qqqqqqqqqqqqqq.',
+      '.QQQQQQQQQQQQQQ.',
+      '..qqqqqqqqqqqq..',
+      '..QQQQQQQQQQQQ..',
+      '...qqqqqqqqqq...',
+      '...QQQQQQQQQQ...',
+      '....qqqqqqqq....',
+      '.....qqqqqq.....',
+      '................',
+      '................'
+    ],
+    dragonforge: [
+      '................',
+      '.........dd.....',
+      '........dddd....',
+      '.......dddddd...',
+      '.......dSSSSd...',
+      '......dSSSSSSd..',
+      '......dSSSSSSd..',
+      '.....dSSSSSSSSd.',
+      '.....dSooSSSSSd.',
+      '.....dSoooSSSSd.',
+      '.....dSYLoSSSSd.',
+      '.....dSYLoSSSSd.',
+      '.....dSoooSSSSd.',
+      '.....dSSSSSSSSd.',
+      '.....dSSSSSSSSd.',
+      '.....dSSSSSSSSd.',
+      '.....dSKKSSSSSd.',
+      '.....dSKKSSSSSd.',
+      '.....dSKKSSSSSd.',
+      '.....dSKKSSSSSd.',
+      '.....dSSSSSSSSd.',
+      '.....dddddddddd.',
+      '......dddddddd..',
+      '................'
+    ],
+    caravanserai: [
+      '................',
+      '................',
+      '................',
+      '....RR....RR....',
+      '...RRRR..RRRR...',
+      '..RRRRRRRRRRRR..',
+      '..rrrrrrrrrrrr..',
+      '.WWWWWWWWWWWWWW.',
+      '.WcCCCCCCCCCCcW.',
+      '.WcCKKCCCCKKCcW.',
+      '.WcCKKCCCCKKCcW.',
+      '.WcCCCCCCCCCCcW.',
+      '.WcCCCCCCCCCCcW.',
+      '.WcCCHHHHHHCCcW.',
+      '.WcCCHHHHHHCCcW.',
+      '.WcCCHHHHHHCCcW.',
+      '.WcCCHHHHHHCCcW.',
+      '.WcCCHHHHHHCCcW.',
+      '.WcCCCCCCCCCCcW.',
+      '.WcCCCCCCCCCCcW.',
+      '.WWWWWWWWWWWWWW.',
+      '.wwwwwwwwwwwwww.',
+      '.dddddddddddddd.',
+      '................'
     ]
   };
 
@@ -1578,8 +1959,26 @@ input{font-family:inherit}
     goshtasp: { h: '#c9c2b0', f: '#d9a878', k: '#1a1008', m: '#b9b0a0', c: '#7a4a2a', d: '#4e2e18' },
     dragon: { h: '#3a1e1a', f: '#b0442a', k: '#ffd23f', m: '#6a2418', c: '#8a2f1e', d: '#5a1c12' },
     esfandiyar: { h: '#f2e6c8', f: '#e8c49a', k: '#2a1c10', m: '#8a6a3a', c: '#c9a23a', d: '#8a6a1e' },
-    zahhak: { h: '#2a1c2a', f: '#8a9a7a', k: '#ff5a3a', m: '#1a101a', c: '#3a2a3a', d: '#22161f' }
+    zahhak: { h: '#2a1c2a', f: '#8a9a7a', k: '#ff5a3a', m: '#1a101a', c: '#3a2a3a', d: '#22161f' },
+    // ---- v5.5: act 7-8 characters ----
+    siyavash: { h: '#2a1c10', f: '#e8c49a', k: '#2a1c10', m: '#8a6a3a', c: '#f2e6c8', d: '#c9a23a' },
+    yazdgerd: { h: '#b9b0a0', f: '#d9a878', k: '#2a1c10', m: '#b9b0a0', c: '#6a4a8a', d: '#46306a' },
+    rakhsh: { h: '#b0442a', f: '#e8a23a', k: '#2a1c10', m: '#6a2418', c: '#c9a23a', d: '#8a6a1e' }
   };
+  var AV_HORSE_BASE = [
+    '............',
+    '..hh....hh..',
+    '.hhhh..hhhh.',
+    '.hkkh..hkkh.',
+    '.hhhhhhhhhh.',
+    '..hhhhhhhh..',
+    '...hhhhhh...',
+    '....hhhh....',
+    '..cccccccc..',
+    '.cccccccccc.',
+    '.cccdddcccc.',
+    '.cccccccccc.'
+  ];
 
   function drawEmberTile(px, rng, v) {
     px(0, 0, 16, 16, v % 2 ? '#3e3230' : '#382c2a');
@@ -1664,7 +2063,7 @@ input{font-family:inherit}
       BUILD_SKINS[theme.id] = set;
     }
     AVATAR_SPR = {};
-    for (var k in AVATAR_DEFS) AVATAR_SPR[k] = charSprite(AV_BASE, 12, AVATAR_DEFS[k]);
+    for (var k in AVATAR_DEFS) AVATAR_SPR[k] = charSprite(k === 'rakhsh' ? AV_HORSE_BASE : AV_BASE, 12, AVATAR_DEFS[k]);
     // warm radial glow sprite for night lighting
     GLOW_SPR = makeCanvas(48, 48);
     var gg = GLOW_SPR.getContext('2d');
@@ -1704,12 +2103,14 @@ input{font-family:inherit}
     { name: 'نریمان', title: 'سردار کوهستان', color: '#d4a373', off: [-11, 20], base: 33, rate: 30, av: 'nariman', person: 'aggressive', mult: 0.9 }
   ];
 
-  var RES_NAMES = { wood: 'چوب', stone: 'سنگ', food: 'غذا', gold: 'سکه', plank: 'تخته', brick: 'آجر', feast: 'ضیافت' };
-  var RES_ICON = { wood: 'wood', stone: 'stone', food: 'food', gold: 'gold', plank: 'plank', brick: 'brick', feast: 'feast' };
+  var RES_NAMES = { wood: 'چوب', stone: 'سنگ', food: 'غذا', gold: 'سکه', plank: 'تخته', brick: 'آجر', feast: 'ضیافت', silk: 'ابریشم', spice: 'ادویه', iron: 'آهن', crystal: 'کریستال', armor: 'زره', warhorse: 'اسب جنگی', banner: 'درفش', scroll: 'طومار' };
+  var RES_ICON = { wood: 'wood', stone: 'stone', food: 'food', gold: 'gold', plank: 'plank', brick: 'brick', feast: 'feast', silk: 'gem', spice: 'flame', iron: 'iron', crystal: 'crystal', armor: 'armor', warhorse: 'warhorse', banner: 'banner', scroll: 'scroll' };
   var RES_ORDER = ['wood', 'stone', 'food', 'gold'];
-  var GOODS_ORDER = ['plank', 'brick', 'feast', 'silk', 'spice'];
-  var ALL_KEYS = ['wood', 'stone', 'food', 'gold', 'plank', 'brick', 'feast'];
-  function isGood(k) { return k === 'plank' || k === 'brick' || k === 'feast' || k === 'silk' || k === 'spice'; }
+  var GOODS_ORDER = ['plank', 'brick', 'feast', 'silk', 'spice', 'armor', 'warhorse', 'banner', 'scroll'];
+  var ALL_KEYS = ['wood', 'stone', 'food', 'gold', 'plank', 'brick', 'feast', 'silk', 'spice', 'iron', 'crystal', 'armor', 'warhorse', 'banner', 'scroll'];
+  var V55_GOODS = ['armor', 'warhorse', 'banner', 'scroll'];
+  var V55_RES = ['iron', 'crystal'];
+  function isGood(k) { return k === 'plank' || k === 'brick' || k === 'feast' || k === 'silk' || k === 'spice' || k === 'armor' || k === 'warhorse' || k === 'banner' || k === 'scroll'; }
 
   var BUILDINGS = {
     keep: { name: 'قلعه', icon: 'crown', desc: 'مرکز امپراتوری؛ سکه تولید می‌کند و ظرفیت انبار و جمعیت را افزایش می‌دهد.', cost: { wood: 60, stone: 50, gold: 80 }, prod: { gold: 0.1 }, power: 15, cap: 250, max: 6, unique: true, upMul: 1.8, popCap: 4, happy: 0 },
@@ -2032,6 +2433,7 @@ input{font-family:inherit}
   function emit(ev, data) {
     if (typeof v3OnEvent === 'function') { try { v3OnEvent(ev, data); } catch (e) { /* v3 hooks must never break an action */ } }
     if (typeof v5OnEvent === 'function') { try { v5OnEvent(ev, data); } catch (e) { /* v5 hooks must never break an action */ } }
+    if (typeof v55OnEvent === 'function') { try { v55OnEvent(ev, data); } catch (e) { /* v5.5 hooks must never break an action */ } }
     var ls = listeners[ev];
     if (!ls) return;
     for (var i = 0; i < ls.length; i++) { try { ls[i](data); } catch (e) { if (window.console) console.warn('[api] listener error', e); } }
@@ -2074,7 +2476,8 @@ input{font-family:inherit}
       goals: defaultGoals(), liveops: defaultLiveops(), comeback: { pending: false, at: 0, lastClaim: 0 },
       caravans: [], defend: { date: todayKey(), attempts: 0, best: 0 }, v3timer: 0, seenV3: false,
       v4: defaultV4(),
-      v5: defaultV5()
+      v5: defaultV5(),
+      v55: (typeof defaultV55 === 'function' ? defaultV55() : {})
     };
   }
 
@@ -2175,6 +2578,7 @@ input{font-family:inherit}
     if (typeof sanitizeV3 === 'function') sanitizeV3(s);
     if (typeof sanitizeV4 === 'function') sanitizeV4(s);
     if (typeof sanitizeV5 === 'function') sanitizeV5(s);
+    if (typeof sanitizeV55 === 'function') sanitizeV55(s);
     return s;
   }
 
@@ -2342,16 +2746,18 @@ input{font-family:inherit}
     }
     var mult = prodMult() * happyMult() * st.buffs.prod;
     var v3b = (typeof v3Bonus === 'function') ? v3Bonus() : { prod: 1, gold: 1, wood: 1, stone: 1, food: 1 };
-    var r = { wood: 0, stone: 0, food: 0, gold: 0 };
+    var r = { wood: 0, stone: 0, food: 0, gold: 0, iron: 0, crystal: 0 };
     for (var q in base) r[q] = base[q] * mult * (st.buffs[q] || 1) * techResMult(q) * v3b.prod * (v3b[q] || 1);
     // population taxes + alliance tribute
     r.gold += st.pop * (TAX_RATE[st.tax] || 0.016) * (1 + (st.tech.economy ? 0.15 : 0)) * st.buffs.gold * v3b.gold;
     r.gold += allyCount() * 0.12 * st.buffs.gold * v3b.gold;
+    if (typeof v55ApplyRates === 'function') v55ApplyRates(r, mult, v3b);
     return r;
   }
   function calcCap() {
     var c = 500;
     for (var k in st.buildings) { var b = st.buildings[k], d = BUILDINGS[b.t]; if (d) c += (d.cap || 0) * b.lvl; }
+    if (typeof v55ExtraCap === 'function') c += v55ExtraCap();
     if (typeof v3Bonus === 'function') c = Math.round(c * v3Bonus().cap);
     return c;
   }
@@ -2360,7 +2766,9 @@ input{font-family:inherit}
     var c = calcCap(); return res === 'gold' ? c * 2 : c;
   }
   function upCost(t, lvl) {
-    var d = BUILDINGS[t], mul = Math.pow(d.upMul || 1.7, lvl - 1), c = {};
+    var d = BUILDINGS[t];
+    if (d && d.v55 && typeof v55UpCost === 'function') return v55UpCost(d.cost, lvl);
+    var mul = Math.pow(d.upMul || 1.7, lvl - 1), c = {};
     for (var k in d.cost) c[k] = Math.round(d.cost[k] * mul);
     return c;
   }
@@ -2429,21 +2837,29 @@ input{font-family:inherit}
     if (d.tech && !st.tech[d.tech]) return 'ابتدا پژوهش «' + TECHS[d.tech].name + '» را کامل کن.';
     if (d.v4 && !(st.v4 && st.v4.unlocked)) return 'آتشکده در پرده «عصر اژدها» باز می‌شود.';
     if (d.nearWater && !nearWater(i)) return 'بندر باید کنار آب ساخته شود (چهار خانه کنارش آب باشد).';
+    if (typeof v55BuildBlocker === 'function') { var b55 = v55BuildBlocker(i, t); if (b55) return b55; }
     return '';
   }
 
   // ---- military ----
-  function armyCount() { return (st.army.spear || 0) + (st.army.archer || 0) + (st.army.knight || 0) + (st.army.dragonrider || 0); }
+  function armyCount() {
+    var n = 0;
+    for (var uk in UNITS) n += (st.army[uk] || 0);
+    return n;
+  }
   function unitCap() { return 6 + bldLvl('barracks') * 6 + ((typeof v3Bonus === 'function') ? v3Bonus().unitCap : 0); }
   function armyPower() {
-    var raw = (st.army.spear || 0) * UNITS.spear.power + (st.army.archer || 0) * UNITS.archer.power + (st.army.knight || 0) * UNITS.knight.power + (st.army.dragonrider || 0) * UNITS.dragonrider.power;
+    var raw = 0;
+    for (var uk in UNITS) raw += (st.army[uk] || 0) * (UNITS[uk].power || 0);
     var v3a = (typeof v3Bonus === 'function') ? v3Bonus().army : 1;
     return raw * (1 + (st.tech.military ? 0.1 : 0)) * (1 + 0.05 * bldLvl('smithy')) * st.buffs.army * v3a;
   }
   function defensePower() {
-    var raw = (bldLvl('wall') * 8 + bldLvl('tower') * 10 + bldLvl('barracks') * 14);
+    var raw = (bldLvl('wall') * 8 + bldLvl('tower') * 10 + bldLvl('barracks') * 14 + bldLvl('woodwall') * 5 + bldLvl('stonewall') * 7 + bldLvl('romanwall') * 9);
     var v3d = (typeof v3Bonus === 'function') ? v3Bonus().defense : 1;
-    return armyPower() * 0.7 + raw * (1 + (st.tech.military ? 0.1 : 0)) * st.buffs.defense * v3d + allyCount() * 5;
+    var dp = armyPower() * 0.7 + raw * (1 + (st.tech.military ? 0.1 : 0)) * st.buffs.defense * v3d + allyCount() * 5;
+    if (typeof v55WallMult === 'function') dp *= v55WallMult();
+    return dp;
   }
   function warPower() { return armyPower() + defensePower() * 0.6; }
   function raidStrength() {
@@ -2462,7 +2878,8 @@ input{font-family:inherit}
       grant({ gold: loot, food: 20 });
       return 'راهزنان با دیدن دیوارها و سپاه تو عقب‌نشینی کردند! غنیمت: ' + fmt(loot) + ' سکه و ۲۰ غذا.';
     }
-    var lost = { wood: Math.floor(st.res.wood * 0.12), stone: Math.floor(st.res.stone * 0.12), food: Math.floor(st.res.food * 0.12), gold: Math.floor(st.res.gold * 0.08) };
+    var prot = (typeof v55Protection === 'function') ? (1 - v55Protection()) : 1;
+    var lost = { wood: Math.floor(st.res.wood * 0.12 * prot), stone: Math.floor(st.res.stone * 0.12 * prot), food: Math.floor(st.res.food * 0.12 * prot), gold: Math.floor(st.res.gold * 0.08 * prot) };
     for (var k in lost) st.res[k] = Math.max(0, st.res[k] - lost[k]);
     st.stats.raidsLost++;
     st.buffs.happy -= 4;
@@ -2574,8 +2991,11 @@ input{font-family:inherit}
     var b = st.buildings[i];
     if (!b || b.t !== 'market' || owners[i] !== PLAYER) return false;
     var lot, gain;
-    if (isGood(res)) { lot = res === 'feast' ? FEAST_LOT : GOODS_LOT; gain = Math.round(lot * GOODS_TRADE[res] * tradeBonus()); }
-    else { lot = TRADE_LOT; gain = Math.round(lot * TRADE[res] * tradeBonus()); }
+    if (typeof v55TradeLot === 'function' && v55TradeLot(res)) lot = v55TradeLot(res);
+    else if (isGood(res)) lot = res === 'feast' ? FEAST_LOT : GOODS_LOT;
+    else lot = TRADE_LOT;
+    if (isGood(res)) gain = Math.round(lot * GOODS_TRADE[res] * tradeBonus());
+    else gain = Math.round(lot * TRADE[res] * tradeBonus());
     if (!TRADE[res] && !GOODS_TRADE[res]) return false;
     if (typeof v3SellPrice === 'function') gain = v3SellPrice(res, lot);   // v3: fluctuating market price
     if (have(res) < lot) { toast('برای فروش به ' + fmt(lot) + ' ' + RES_NAMES[res] + ' نیاز داری.', 'err'); return false; }
@@ -2620,8 +3040,9 @@ input{font-family:inherit}
     if (u.req && u.req.tech && !st.tech[u.req.tech]) { toast('ابتدا پژوهش «' + TECHS[u.req.tech].name + '» را کامل کن.', 'err'); return false; }
     if (u.req && u.req.smithy && buildCount('smithy') < 1) { toast('برای سواره‌نظام ابتدا آهنگری بساز.', 'err'); return false; }
     if (armyCount() >= unitCap()) { toast('سقف سپاه پر است؛ سربازخانه را ارتقا بده.', 'err'); haptic('err'); return false; }
-    if (!canAfford(u.cost)) { toast('منابع کافی نیست.', 'err'); haptic('err'); return false; }
-    pay(u.cost);
+    var tcost = (typeof v55TrainCost === 'function') ? v55TrainCost(u.cost) : u.cost;
+    if (!canAfford(tcost)) { toast('منابع کافی نیست.', 'err'); haptic('err'); return false; }
+    pay(tcost);
     st.army[unit] = (st.army[unit] || 0) + 1;
     st.stats.trained++;
     haptic('ok'); Sound.play('build');
@@ -2647,9 +3068,9 @@ input{font-family:inherit}
       text = 'سپاه تو (قدرت ' + fmt(a) + ') اردوگاه راهزنان (قدرت ' + fmt(s) + ') را در هم شکست! غنیمت: ' + fmt(gold) + ' سکه و ' + fmt(stone) + ' سنگ.';
     } else {
       var lostUnit = '';
-      if (st.army.spear > 0) { st.army.spear--; lostUnit = 'یک نیزه‌دار'; }
-      else if (st.army.archer > 0) { st.army.archer--; lostUnit = 'یک کماندار'; }
-      else if (st.army.knight > 0) { st.army.knight--; lostUnit = 'یک سواره‌نظام'; }
+      if (st.army.spear > 0) { st.army.spear--; lostUnit = 'یک نیزه‌دار'; if (typeof v55Wound === 'function') v55Wound('spear', 1); }
+      else if (st.army.archer > 0) { st.army.archer--; lostUnit = 'یک کماندار'; if (typeof v55Wound === 'function') v55Wound('archer', 1); }
+      else if (st.army.knight > 0) { st.army.knight--; lostUnit = 'یک سواره‌نظام'; if (typeof v55Wound === 'function') v55Wound('knight', 1); }
       st.res.gold = Math.max(0, st.res.gold - 15);
       text = 'سپاه تو (قدرت ' + fmt(a) + ') در برابر راهزنان (قدرت ' + fmt(s) + ') شکست خورد و عقب نشست. ' + (lostUnit ? lostUnit + ' از دست رفت و ' : '') + '۱۵ سکه خرج درمان شد.';
     }
@@ -2829,12 +3250,14 @@ input{font-family:inherit}
     st.story.idx++;
     if (st.story.idx >= 16 && typeof v4UnlockDragon === 'function') v4UnlockDragon();
     if (st.story.idx >= 20 && typeof v5Unlock === 'function') v5Unlock();
+    if (typeof v55OnStoryAdvance === 'function') v55OnStoryAdvance(st.story.idx);
     st.story.briefed = st.story.briefed || {};
     if (st.story.idx >= STORY.length) {
       st.story.done = true;
       st.story.act = ACTS.length;
       if (!st.victory) { st.victory = true; st.victoryAt = Date.now(); }
-      journal('پایان داستان', 'پرده چهارم و نبرد سرنوشت به پایان رسید. از این پس امپراتوری تو در افسانه‌ها زندگی می‌کند؛ و بنای یادبود، نامت را جاودان می‌کند.');
+      if (typeof v55OnStoryEnd === 'function') v55OnStoryEnd();
+      journal('پایان داستان', 'پرده هشتم و «یزدگرد، آخرین راه» به پایان رسید. امپراتوری تو در تالار افسانه‌ها جاودان شد و نام فرمانروا تا همیشه در تاریخ می‌ماند.');
       afterChange();
       return { ended: true };
     }
@@ -2853,6 +3276,7 @@ input{font-family:inherit}
       if (k === 'happy') { st.buffs.happy = clamp(st.buffs.happy + eff[k], -60, 60); parts.push('شادی +' + fmt(eff[k])); }
       else if (st.buffs[k] != null) { st.buffs[k] = clamp(st.buffs[k] + eff[k], 0.2, 5); parts.push(BUFF_NAMES[k] + ' +' + fmt(Math.round(eff[k] * 100)) + '٪'); }
     }
+    if (opt.v55Path && typeof v55SetPath === 'function') { v55SetPath(opt.v55Path, true); parts.push('راه ' + (typeof v55PathName === 'function' ? v55PathName(opt.v55Path) : opt.v55Path)); }
     journal('تصمیم: ' + opt.label, opt.text + (parts.length ? ' (' + parts.join('، ') + ')' : ''));
     haptic('ok'); Sound.play('fanfare');
     emit('storyChoice', { id: step.id, option: optIdx });
@@ -3048,17 +3472,18 @@ input{font-family:inherit}
     return rows;
   }
 
-  // ---- persistence: v5 key; one-way migration from v4 / v3 / v2 / v1, each with an untouched backup ----
+  // ---- persistence: v5.5 key; one-way migration from v5 / v4 / v3 / v2 / v1, each with an untouched backup ----
   function v5TryParse(raw) { try { return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
   function v5ValidSave(s, ver) { return !!(s && s.v === ver && typeof s.home === 'number' && Array.isArray(s.plots) && s.plots.length && s.key === identity.key); }
   var Save = {
     load: function () {
       try {
         var raw = {};
-        try { raw.v5 = localStorage.getItem(SAVE_KEY); raw.v4 = localStorage.getItem(SAVE_V4_KEY); raw.v3 = localStorage.getItem(SAVE_V3_KEY); raw.v2 = localStorage.getItem(SAVE_V2_KEY); raw.v1 = localStorage.getItem(SAVE_V1_KEY); } catch (e) { /* storage blocked */ }
-        var s5 = v5TryParse(raw.v5);
-        if (v5ValidSave(s5, SAVE_VERSION)) return sanitizeState(s5);
+        try { raw.v55 = localStorage.getItem(SAVE_KEY); raw.v5 = localStorage.getItem(SAVE_V5_KEY); raw.v4 = localStorage.getItem(SAVE_V4_KEY); raw.v3 = localStorage.getItem(SAVE_V3_KEY); raw.v2 = localStorage.getItem(SAVE_V2_KEY); raw.v1 = localStorage.getItem(SAVE_V1_KEY); } catch (e) { /* storage blocked */ }
+        var s55 = v5TryParse(raw.v55);
+        if (v5ValidSave(s55, SAVE_VERSION)) return sanitizeState(s55);
         var chain = [
+          { key: 'v5', ver: 5, raw: raw.v5, backup: SAVE_V5_BACKUP_KEY, migrate: (typeof migrateV5 === 'function' ? migrateV5 : null) },
           { key: 'v4', ver: 4, raw: raw.v4, backup: SAVE_V4_BACKUP_KEY, migrate: migrateV4 },
           { key: 'v3', ver: 3, raw: raw.v3, backup: SAVE_V3_BACKUP_KEY, migrate: migrateV3 },
           { key: 'v2', ver: 2, raw: raw.v2, backup: SAVE_V2_BACKUP_KEY, migrate: migrateV2 },
@@ -3066,7 +3491,7 @@ input{font-family:inherit}
         ];
         for (var c = 0; c < chain.length; c++) {
           var step = chain[c], old = v5TryParse(step.raw);
-          if (!v5ValidSave(old, step.ver)) continue;
+          if (!step.migrate || !v5ValidSave(old, step.ver)) continue;
           try { if (!localStorage.getItem(step.backup)) localStorage.setItem(step.backup, step.raw); } catch (e) { /* storage full */ }
           var migrated = step.migrate(old);
           st = migrated; migrationInfo = { from: step.ver, at: Date.now() };
@@ -3084,7 +3509,7 @@ input{font-family:inherit}
     clear: function () {
       noSave = true;
       try {
-        [SAVE_KEY, SAVE_V4_KEY, SAVE_V4_BACKUP_KEY, SAVE_V3_KEY, SAVE_V3_BACKUP_KEY, SAVE_V2_KEY, SAVE_V2_BACKUP_KEY, SAVE_V1_KEY, SAVE_BACKUP_KEY].forEach(function (k) { localStorage.removeItem(k); });
+        [SAVE_KEY, SAVE_V5_KEY, SAVE_V5_BACKUP_KEY, SAVE_V4_KEY, SAVE_V4_BACKUP_KEY, SAVE_V3_KEY, SAVE_V3_BACKUP_KEY, SAVE_V2_KEY, SAVE_V2_BACKUP_KEY, SAVE_V1_KEY, SAVE_BACKUP_KEY].forEach(function (k) { localStorage.removeItem(k); });
       } catch (e) { /* ignore */ }
     }
   };
@@ -3356,6 +3781,7 @@ input{font-family:inherit}
     // prestige eras
     var eras = st.prestige.eras || 0;
     if (eras > 0) { b.prod *= 1 + 0.15 * eras; b.army *= 1 + 0.10 * eras; }
+    if (typeof v55ExtraBonus === 'function') v55ExtraBonus(b);
     return b;
   }
   function v3PriceMult(res) {
@@ -3925,6 +4351,7 @@ input{font-family:inherit}
     if (t === T.FOREST) base += 8; else if (t === T.ROCK) base += 12; else if (t === T.BRIDGE) base += 6;
     if (aiCapital(a) === plot) base += 24;
     if (st.diplo[a].allied) base += 10;
+    if (typeof v55AiDefenseMult === 'function') base *= v55AiDefenseMult(a);
     var h = hash2(plot, Math.floor(Date.now() / 300000), 77 + a);
     return Math.max(5, Math.round(base * (0.9 + h * 0.25)));
   }
@@ -4020,27 +4447,32 @@ input{font-family:inherit}
     st.war.stats.plotsCaptured++;
     return { wasCapital: wasInBase && base.indexOf(plot) === 0 };
   }
-  function v3LaunchMarch(ai, target) {
+  function v3LaunchMarch(ai, target, mode) {
     if (ai < 0 || ai >= AI_DEFS.length) return { ok: false, msg: 'هدف نامعتبر است.' };
     if (owners[target] !== ai + 2) return { ok: false, msg: 'این زمین دیگر در تصرف ' + AI_DEFS[ai].name + ' نیست.' };
     if (!v3AtWar(ai)) v3DeclareWar(ai);
     if (armyCount() < 1) return { ok: false, msg: 'برای لشکرکشی حداقل یک سرباز لازم است. از شورا سرباز آموزش بده.' };
-    if (st.res.food < 20) return { ok: false, msg: 'برای آذوقه سپاه به ۲۰ غذا نیاز داری.' };
+    if (mode !== 'full' && mode !== 'raid' && mode !== 'siege') mode = (st.v55 && st.v55.attackMode) || 'full';
+    var foodCost = (typeof v55AttackFood === 'function') ? v55AttackFood(mode) : 20;
+    if (st.res.food < foodCost) return { ok: false, msg: 'برای آذوقه سپاه به ' + fmt(foodCost) + ' غذا نیاز داری.' };
     if (st.war.armies.length >= 3) return { ok: false, msg: 'حداکثر ۳ سپاه میتوانند همزمان در راه باشند.' };
     for (var i = 0; i < st.war.armies.length; i++) if (st.war.armies[i].target === target && st.war.armies[i].state === 'march') return { ok: false, msg: 'سپاهی از قبل به این زمین در راه است.' };
     var path = v3FindPath(st.home, target, 46);
     if (!path) return { ok: false, msg: 'مسیر زمینی تا این زمین پیدا نشد یا خیلی دور است (حداکثر ۴۶ قطعه).' };
-    st.res.food -= 20;
-    var army = { id: st.war.nextId++, ai: ai, target: target, path: path, p: 0, power: Math.round(armyPower()), count: armyCount(), state: 'march', born: Date.now() };
+    st.res.food -= foodCost;
+    var army = { id: st.war.nextId++, ai: ai, target: target, path: path, p: 0, power: Math.round(armyPower()), count: armyCount(), state: 'march', born: Date.now(), mode: mode };
     st.war.armies.push(army);
     var a = AI_DEFS[ai];
-    addNotif('war', 'سپاه به راه افتاد', 'سپاه تو (' + fmt(army.power) + ' قدرت) به سمت زمین (' + fmt(xOf(target) + 1) + '، ' + fmt(yOf(target) + 1) + ') از ' + a.name + ' در حرکت است.', 'sword');
+    var modeName = (typeof v55ModeName === 'function') ? v55ModeName(mode) : 'حملهٔ کامل';
+    addNotif('war', 'سپاه به راه افتاد', 'سپاه تو (' + fmt(army.power) + ' قدرت) در حالت «' + modeName + '» به سمت زمین (' + fmt(xOf(target) + 1) + '، ' + fmt(yOf(target) + 1) + ') از ' + a.name + ' در حرکت است.', 'sword');
     Sound.play('battle'); haptic('medium');
-    emit('armyLaunched', { ai: ai, target: target, id: army.id });
+    emit('armyLaunched', { ai: ai, target: target, id: army.id, mode: mode });
     afterChange();
-    return { ok: true, army: army, msg: 'سپاه به راه افتاد؛ ' + fmt(path.length) + ' قطعه تا هدف.' };
+    return { ok: true, army: army, msg: 'سپاه در حالت «' + modeName + '» به راه افتاد؛ ' + fmt(path.length) + ' قطعه تا هدف.' };
   }
   function v3ResolveSiege(army) {
+    if (army.mode === 'raid' && typeof v55ResolveRaidMarch === 'function') return v55ResolveRaidMarch(army);
+    if (army.mode === 'siege' && typeof v55ResolveSiegeMarch === 'function') return v55ResolveSiegeMarch(army);
     var ai = army.ai, target = army.target, a = AI_DEFS[ai];
     if (owners[target] !== ai + 2) { army.state = 'return'; army.path = army.path.slice().reverse(); army.p = 0; return null; }
     var h1 = hash2(target, st.war.stats.battlesWon + st.war.stats.battlesLost + 1, 909);
@@ -4066,6 +4498,7 @@ input{font-family:inherit}
       w.score += 45 + (report.capital ? 40 : 0) + Math.round(h2 * 10);
       var spoilsGold = Math.round(45 + aiPower(ai) * 0.12 + h2 * 25), spoils = { gold: spoilsGold, stone: 15 + Math.round(h2 * 10) };
       if (h2 > 0.72) spoils.plank = 6;
+      if (typeof v55LootMultFor === 'function') { var lm = v55LootMultFor(ai); if (lm !== 1) { spoilsGold = Math.round(spoilsGold * lm); spoils.gold = spoilsGold; spoils.stone = Math.round(spoils.stone * lm); if (spoils.plank) spoils.plank = Math.round(spoils.plank * lm); } }
       grant(spoils);
       report.spoils = spoils;
       report.text = 'پیروزی! زمین (' + fmt(xOf(target) + 1) + '، ' + fmt(yOf(target) + 1) + ') از ' + a.name + ' گرفته شد' + (report.capital ? ' — قلعه پایتخت سقوط کرد!' : '') + '. غنیمت: ' + fmt(spoilsGold) + ' سکه.';
@@ -4083,11 +4516,16 @@ input{font-family:inherit}
     } else {
       st.war.stats.battlesLost++; st.stats.battlesLost = (st.stats.battlesLost || 0) + 1; w.losses++;
       w.score -= 15;
-      // lose one unit
-      var lostUnit = '';
-      if (st.army.spear > 0) { st.army.spear--; lostUnit = 'یک نیزهدار'; }
-      else if (st.army.archer > 0) { st.army.archer--; lostUnit = 'یک کماندار'; }
-      else if (st.army.knight > 0) { st.army.knight--; lostUnit = 'یک سوارهنظام'; }
+            // lose one unit (goes to the hospital as wounded when available)
+      var lostUnit = '', lostKey = '';
+      if (st.army.spear > 0) { st.army.spear--; lostUnit = 'یک نیزه‌دار'; lostKey = 'spear'; }
+      else if (st.army.archer > 0) { st.army.archer--; lostUnit = 'یک کماندار'; lostKey = 'archer'; }
+      else if (st.army.knight > 0) { st.army.knight--; lostUnit = 'یک سواره‌نظام'; lostKey = 'knight'; }
+      else if (st.army.immortal > 0) { st.army.immortal--; lostUnit = 'یک سپاه جاویدان'; lostKey = 'immortal'; }
+      else if (st.army.dragonrider > 0) { st.army.dragonrider--; lostUnit = 'یک سوار اژدها'; lostKey = 'dragonrider'; }
+      else if (st.army.ram > 0) { st.army.ram--; lostUnit = 'یک قوچ'; lostKey = 'ram'; }
+      else if (st.army.catapult > 0) { st.army.catapult--; lostUnit = 'یک منجنیق'; lostKey = 'catapult'; }
+      if (lostKey && typeof v55Wound === 'function') v55Wound(lostKey, 1);
       st.diplo[ai].rel = Math.max(0, st.diplo[ai].rel - 5);
       report.text = 'شکست در محاصره (' + fmt(xOf(target) + 1) + '، ' + fmt(yOf(target) + 1) + '): سپاه تو ' + fmt(attacker) + ' در برابر مدافع ' + fmt(defender) + ' ایستاد. ' + (lostUnit ? lostUnit + ' از دست رفت.' : '') + ' دیوارها و برجهای بیشتری بساز.';
       addSeasonXP(V3_XP.battleLoss);
@@ -4118,7 +4556,8 @@ input{font-family:inherit}
       addSeasonXP(V3_XP.raidWin);
       bumpGoal('battle', 1); bumpAlliance('battles', 1);
     } else {
-      var lost = { wood: Math.floor(st.res.wood * 0.08), stone: Math.floor(st.res.stone * 0.08), food: Math.floor(st.res.food * 0.08), gold: Math.floor(st.res.gold * 0.06) };
+      var prot = (typeof v55Protection === 'function') ? (1 - v55Protection()) : 1;
+      var lost = { wood: Math.floor(st.res.wood * 0.08 * prot), stone: Math.floor(st.res.stone * 0.08 * prot), food: Math.floor(st.res.food * 0.08 * prot), gold: Math.floor(st.res.gold * 0.06 * prot) };
       for (var k in lost) st.res[k] = Math.max(0, st.res[k] - lost[k]);
       st.war.stats.raidsLost++; st.stats.raidsLost++; w.losses++; w.score -= 12;
       st.buffs.happy -= 3;
@@ -4140,7 +4579,7 @@ input{font-family:inherit}
     if (!st.war.armies.length) return;
     for (var i = st.war.armies.length - 1; i >= 0; i--) {
       var army = st.war.armies[i];
-      var speed = army.state === 'march' ? 2.6 : 3.6;
+      var speed = army.state === 'march' ? ((typeof v55MarchSpeed === 'function') ? v55MarchSpeed(army.mode) : 2.6) : 3.6;
       army.p += dt * speed;
       if (army.p >= army.path.length - 1) {
         if (army.state === 'march') { army.p = army.path.length - 1; v3ResolveSiege(army); }
@@ -4460,11 +4899,13 @@ input{font-family:inherit}
     v3CheckUnlocks();
     if (typeof v4WorldTick === 'function') v4WorldTick();
     if (typeof v5WorldTick === 'function') v5WorldTick();
+    if (typeof v55WorldTick === 'function') v55WorldTick();
   }
   function v3Tick(dt) {
     if (!st) return;
     if (typeof v4Tick === 'function') v4Tick(dt);
     if (typeof v5Tick === 'function') v5Tick(dt);
+    if (typeof v55Tick === 'function') v55Tick(dt);
     v3UpdateArmies(dt);
     v3UpdateCaravans(dt);
     st.v3timer = (st.v3timer || 0) + dt;
@@ -5613,8 +6054,14 @@ input{font-family:inherit}
       default: break;
     }
   }
+  function migrateV5(v5) {
+    var s = JSON.parse(JSON.stringify(v5));
+    s.v = SAVE_VERSION;
+    return sanitizeState(s);
+  }
   function v5NextUnlock() {
     var V = st.v5;
+    if (typeof v55NextUnlock === 'function' && st.v55 && st.v55.unlocked) { var n55 = v55NextUnlock(); if (n55) return n55; }
     if (!V.unlocked) return { title: 'عصر جنگ‌های بزرگ', text: 'با پایان پرده پنجم (اژدهاکش) تالار جنگ بزرگ باز می‌شود', icon: 'sword' };
     var L = V.league, nx = v5LeagueNext(L.pts);
     if (nx) return { title: 'لیگ ' + nx.name, text: fmt(nx.min - L.pts) + ' امتیاز لیگ دیگر (نبرد رتبه‌بندی)', icon: nx.icon };
@@ -5623,6 +6070,1015 @@ input{font-family:inherit}
     if (V.tourney.titles < 1) return { title: 'قهرمان تورنمنت', text: 'یک تورنمنت ۸ نفره را ببر', icon: 'trophy' };
     if (V.raids.won < 3) return { title: 'فرمانده رِید', text: fmt(3 - V.raids.won) + ' پیروزی دیگر در رِید گروهی', icon: 'flame' };
     return (typeof v3NextUnlock === 'function') ? v3NextUnlock() : null;
+  }
+  // ------------------------------------------------------------------
+  // 4h. v5.5 data: acts 7 «عصر پهلوانان» and 8 «شاهان و امپراتوری‌ها»,
+  //     new resources (iron/crystal), new goods (armor/warhorse/banner/scroll),
+  //     new buildings, three wall types, great wonders, chronicles, physics tables
+  // ------------------------------------------------------------------
+  var V55_GOODS_LIST = ['armor', 'warhorse', 'banner', 'scroll'];
+  var V55_RES_LIST = ['iron', 'crystal'];
+
+  // ---- trade values & trade lots ----
+  TRADE.iron = 1.8; TRADE.crystal = 3.2;
+  GOODS_TRADE.armor = 12; GOODS_TRADE.warhorse = 22; GOODS_TRADE.banner = 18; GOODS_TRADE.scroll = 14;
+  function v55TradeLot(res) {
+    if (res === 'iron' || res === 'crystal') return 20;
+    if (res === 'armor' || res === 'warhorse' || res === 'banner' || res === 'scroll') return 5;
+    return 0;
+  }
+
+  // ---- multi-input refining recipes for the new goods ----
+  var V55_REFINE = {
+    armor: { name: 'زره', icon: 'armor', cost: { iron: 2, food: 4 }, give: 1, at: ['kavehforge'], desc: '۲ آهن + ۴ غذا ← ۱ زره' },
+    warhorse: { name: 'اسب جنگی', icon: 'warhorse', cost: { food: 10, armor: 1 }, give: 1, at: ['commanderpalace', 'kavehforge'], desc: '۱۰ غذا + ۱ زره ← ۱ اسب جنگی' },
+    banner: { name: 'درفش', icon: 'banner', cost: { silk: 2, iron: 2 }, give: 1, at: ['bannerhall'], desc: '۲ ابریشم + ۲ آهن ← ۱ درفش' },
+    scroll: { name: 'طومار', icon: 'scroll', cost: { spice: 2, silk: 2 }, give: 1, at: ['library', 'market', 'bannerhall'], desc: '۲ ادویه + ۲ ابریشم ← ۱ طومار' }
+  };
+  var V55_REFINE_ORDER = ['armor', 'warhorse', 'banner', 'scroll'];
+
+  // ---- physics tables (research §4) ----
+  var V55_LOOT_TABLE = { 4: 2.0, 3: 1.75, 2: 1.5, 1: 1.2, 0: 1.0, '-1': 0.8, '-2': 0.5, '-3': 0.25, '-4': 0.05 };
+  var V55_ARCH_TIERS = [0, 0.01, 0.03, 0.06, 0.10, 0.15];
+  var V55_ATTACK_MODES = [
+    { id: 'full', name: 'حملهٔ کامل', icon: 'sword', food: 20, speed: 2.6, desc: 'تصرف زمین پس از شکست مدافع' },
+    { id: 'raid', name: 'غارت', icon: 'gold', food: 15, speed: 3.2, desc: 'غنیمت منابع و بازگشت، بدون تصرف زمین' },
+    { id: 'siege', name: 'محاصره', icon: 'tower', food: 30, speed: 1.4, desc: 'کندتر؛ با قوچ و منجنیق دیوار و ساختمان‌های دشمن را می‌کوبد' }
+  ];
+  var V55_WALLS = [
+    { id: 'woodwall', name: 'دیوار چوبی', icon: 'wall', rate: 0.015, lvlReq: 2, desc: '۱٫۵٪ در هر سطح' },
+    { id: 'stonewall', name: 'دیوار سنگی', icon: 'wall', rate: 0.025, lvlReq: 4, desc: '۲٫۵٪ در هر سطح' },
+    { id: 'romanwall', name: 'دیوار رومی', icon: 'wall', rate: 0.03, lvlReq: 8, desc: '۳٪ در هر سطح' }
+  ];
+  var V55_BANNERS = [
+    { id: 'empire', name: 'پرچم امپراتوری', icon: 'flag', desc: 'نشان خودت؛ بدون بونوس اضافه.', bonus: {}, req: '' },
+    { id: 'derafsh', name: 'درفش کاویانی', icon: 'banner', desc: 'مورال سپاه: قدرت سپاه +۵٪', bonus: { army: 0.05 }, req: 'derafsh' },
+    { id: 'rakhsh', name: 'درفش رخش', icon: 'warhorse', desc: 'قدرت سپاه +۳٪ و تولید +۲٪', bonus: { army: 0.03, prod: 0.02 }, req: 'rakhsh' }
+  ];
+  var V55_PATHS = {
+    war: { id: 'war', name: 'راه جنگ', icon: 'sword', desc: 'قدرت سپاه +۱۵٪ و قدرت دفاعی +۸٪', bonus: { army: 0.15, defense: 0.08 } },
+    trade: { id: 'trade', name: 'راه تجارت', icon: 'gold', desc: 'درآمد سکه +۱۲٪ و درآمد تجارت +۱۵٪', bonus: { gold: 0.12, trade: 0.15 } },
+    culture: { id: 'culture', name: 'راه فرهنگ', icon: 'book', desc: 'تولید همه منابع +۸٪، شادی +۱۰ و تجربه فصل +۱۰٪', bonus: { prod: 0.08, happy: 10, xp: 0.10 } }
+  };
+  var V55_PATH_ORDER = ['war', 'trade', 'culture'];
+
+  // ---- seven trials of Rostam (هفت‌خوان) ----
+  var V55_HAFT = [
+    { id: 'battle', name: 'خوان اول — نبرد', desc: 'در یک نبرد پیروز شو', icon: 'sword', key: 'battle', need: 1, reward: { gold: 150, xp: 40 } },
+    { id: 'build', name: 'خوان دوم — ساخت', desc: 'یک ساختمان بساز یا ارتقا بده', icon: 'home', key: 'build', need: 1, reward: { gold: 150, wood: 80, xp: 40 } },
+    { id: 'gather', name: 'خوان سوم — کاوش', desc: 'یک بار از زمین‌ها منبع جمع کن', icon: 'wood', key: 'gather', need: 1, reward: { gold: 120, food: 80, xp: 30 } },
+    { id: 'trade', name: 'خوان چهارم — تجارت', desc: 'یک معامله یا سفارش کاروان انجام بده', icon: 'gold', key: 'trade', need: 1, reward: { gold: 180, xp: 40 } },
+    { id: 'research', name: 'خوان پنجم — پژوهش', desc: 'یک پژوهش را کامل کن', icon: 'flask', key: 'research', need: 1, reward: { gold: 200, xp: 50 } },
+    { id: 'defend', name: 'خوان ششم — دفاع', desc: 'از امپراتوری دفاع کن (یک موج دفاع یا دفع یورش)', icon: 'shield', key: 'defend', need: 1, reward: { gold: 220, xp: 60 } },
+    { id: 'boss', name: 'خوان هفتم — دیو سپید', desc: 'دیو سپید را در نبرد شکست بده', icon: 'flame', key: 'boss', need: 1, reward: { gold: 500, iron: 15, xp: 100 } }
+  ];
+  var V55_BOSS_POWER = 260;
+  var V55_HAFT_SUMMON_COST = { gold: 300, food: 100 };
+
+  // ---- shared world chronicles (3 co-op goals) ----
+  var V55_CHRONICLES = [
+    { id: 'iron', name: 'کرونیکل آهن', icon: 'iron', desc: 'همه بازیکنان جهان با هم ۵۰ آهن ذوب کنند', target: 50, key: 'iron', reward: { gold: 500, iron: 25, crystal: 8, xp: 60 } },
+    { id: 'battle', name: 'کرونیکل نبرد', icon: 'sword', desc: 'همه بازیکنان جهان با هم ۱۵ نبرد را ببرند', target: 15, key: 'battle', reward: { gold: 450, iron: 20, feast: 8, xp: 50 } },
+    { id: 'goods', name: 'کرونیکل کالا', icon: 'scroll', desc: 'همه بازیکنان جهان با هم ۸ کالای تازه بسازند', target: 8, key: 'goods', reward: { gold: 400, crystal: 10, plank: 30, brick: 30, xp: 40 } }
+  ];
+
+  // ---- new buildings ----
+  BUILDINGS.kavehforge = {
+    name: 'آهنگری کاوه', icon: 'anvil',
+    desc: 'کوره بزرگ کاوه: ۲ سنگ + ۱ چوب را به ازای هر سطح در هر ۴۵ ثانیه به آهن تبدیل می‌کند و سرعت آموزش سپاه را +۱۲٪ به ازای هر سطح بالا می‌برد.',
+    cost: { stone: 140, wood: 90, gold: 180 }, prod: {}, power: 18, cap: 60, max: 5, v55: true, baseTime: 25, forge: true, trainSpeed: 0.12
+  };
+  BUILDINGS.commanderpalace = {
+    name: 'کاخ فرمانده', icon: 'crown',
+    desc: 'جایگاه قهرمانان: ظرفیت قهرمان +۱ و قدرت سپاه +۵٪ به ازای هر سطح. در سطح ۱ می‌توانی قهرمان دوم را هم فعال کنی.',
+    cost: { stone: 220, wood: 160, gold: 320, plank: 30 }, prod: {}, power: 26, cap: 120, happy: 3, max: 5, v55: true, baseTime: 35, heroCap: 1, army: 0.05
+  };
+  BUILDINGS.warehouse = {
+    name: 'انبار بزرگ / خزانه', icon: 'warehouse',
+    desc: 'سقف هر منبع را افزایش می‌دهد (سقف = ۵۰۰۰ × ۱٫۶^سطح) و ۱۵٪ + ۳٪ به ازای هر سطح از منابع را در برابر غارت محافظت می‌کند.',
+    cost: { wood: 120, stone: 90, gold: 140 }, prod: {}, power: 8, max: 10, v55: true, baseTime: 18, storage: true
+  };
+  BUILDINGS.hospital = {
+    name: 'بیمارستان', icon: 'hospital',
+    desc: 'سربازان مجروح را با نصف هزینه و نصف زمان آموزش درمان می‌کند. مجروح‌ها در نبردهای شکست‌خورده به بیمارستان می‌آیند.',
+    cost: { wood: 160, stone: 120, plank: 30, gold: 220 }, prod: {}, power: 12, happy: 2, max: 5, v55: true, baseTime: 30, heal: 0.5
+  };
+  BUILDINGS.bannerhall = {
+    name: 'درفش‌خانه', icon: 'banner',
+    desc: 'مورال سپاه را +۲٪ به ازای هر سطح (حداکثر سطح ۱۰) بالا می‌برد و درفش می‌سازد.',
+    cost: { wood: 180, plank: 45, gold: 280, silk: 6 }, prod: {}, power: 22, cap: 100, max: 10, v55: true, baseTime: 32, banner: 0.02
+  };
+  BUILDINGS.ironmine = {
+    name: 'معدن آهن', icon: 'iron',
+    desc: 'آهن تولید می‌کند: ۰٫۵ در ثانیه × ۱٫۲۵^(سطح−۱). آهن برای زره، درفش، دیوار رومی و شگفتی‌های بزرگ لازم است.',
+    cost: { wood: 150, stone: 180, brick: 40, gold: 260 }, prod: {}, power: 16, max: 8, v55: true, baseTime: 28, mine: 'iron'
+  };
+  BUILDINGS.crystalmine = {
+    name: 'معدن کریستال', icon: 'crystal',
+    desc: 'کریستال تولید می‌کند: ۰٫۵ در ثانیه × ۱٫۲۵^(سطح−۱). کریستال برای شگفتی‌های بزرگ و کالاهای افسانه‌ای لازم است.',
+    cost: { wood: 180, stone: 220, brick: 70, gold: 380, plank: 40 }, prod: {}, power: 22, max: 8, v55: true, baseTime: 34, mine: 'crystal'
+  };
+  BUILDINGS.woodwall = {
+    name: 'دیوار چوبی', icon: 'wall',
+    desc: 'بونوس دفاعی ضربی: (۱٫۰۱۵)^سطح − ۱ به ازای هر سطح (حداکثر ۱۰). با دیوارهای دیگر ضرب می‌شود، نه جمع.',
+    cost: { wood: 90, stone: 30, gold: 60 }, prod: {}, power: 6, max: 10, v55: true, baseTime: 12, wall: 0.015
+  };
+  BUILDINGS.stonewall = {
+    name: 'دیوار سنگی', icon: 'wall',
+    desc: 'بونوس دفاعی ضربی: (۱٫۰۲۵)^سطح − ۱ به ازای هر سطح (حداکثر ۱۰). با دیوارهای دیگر ضرب می‌شود، نه جمع.',
+    cost: { wood: 60, stone: 120, gold: 120 }, prod: {}, power: 10, max: 10, v55: true, baseTime: 18, wall: 0.025
+  };
+  BUILDINGS.romanwall = {
+    name: 'دیوار رومی', icon: 'wall',
+    desc: 'بونوس دفاعی ضربی: (۱٫۰۳)^سطح − ۱ به ازای هر سطح (حداکثر ۱۰). در سطح ۱۰ حدود ۳۴٫۴٪ دفاع بیشتر.',
+    cost: { stone: 180, brick: 80, gold: 260, iron: 20 }, prod: {}, power: 16, max: 10, v55: true, baseTime: 26, wall: 0.03
+  };
+  BUILDINGS.persepolis = {
+    name: 'تخت جمشید', icon: 'persepolis',
+    desc: 'شگفتی بزرگ: درآمد طلا +۱۰٪، شادی +۱۲ و قدرت +۱۲۰. فقط یک بار ساخته می‌شود.',
+    cost: { stone: 500, brick: 200, gold: 1000, iron: 120, crystal: 40 }, prod: {}, power: 120, cap: 1200, happy: 12, max: 1, unique: true, v55: true, baseTime: 60, wonder2: 'gold'
+  };
+  BUILDINGS.siratbridge = {
+    name: 'پل صراط', icon: 'bridge',
+    desc: 'شگفتی بزرگ: سرعت ساخت +۱۵٪، شادی +۸ و قدرت +۱۰۰. فقط یک بار ساخته می‌شود.',
+    cost: { stone: 420, plank: 200, gold: 850, iron: 90, crystal: 30 }, prod: {}, power: 100, cap: 1000, happy: 8, max: 1, unique: true, v55: true, baseTime: 60, wonder2: 'build'
+  };
+  ['kavehforge', 'commanderpalace', 'warehouse', 'hospital', 'bannerhall', 'ironmine', 'crystalmine', 'woodwall', 'stonewall', 'romanwall', 'persepolis', 'siratbridge'].forEach(function (k) { BUILD_ORDER.push(k); });
+
+  // ---- new units (siege engines) ----
+  UNITS.ram = {
+    name: 'قوچ جنگی', icon: 'plank', cost: { wood: 60, iron: 8, gold: 40 }, power: 14,
+    desc: 'قوچ چوبی برای شکستن دروازه‌ها و دیوارها؛ در حالت محاصره آسیب دیوار دشمن را زیاد می‌کند.',
+    req: { building: 'barracks', tech: 'metal', smithy: true }, trainTime: 14
+  };
+  UNITS.catapult = {
+    name: 'منجنیق', icon: 'tower', cost: { wood: 90, stone: 60, iron: 16, gold: 70 }, power: 26,
+    desc: 'منجنیق سنگی؛ در محاصره ساختمان‌های دشمن را می‌کوبد و با برج دیده‌بانی دقیق‌تر هدف‌گیری می‌کند.',
+    req: { building: 'barracks', tech: 'metal', smithy: true }, trainTime: 18
+  };
+  UNIT_ORDER.push('ram', 'catapult');
+  var V55_TRAIN_TIME = { spear: 6, archer: 8, knight: 12, dragonrider: 20, immortal: 16, ram: 14, catapult: 18 };
+
+  // ---- new skin (Rakhsh) ----
+  SKINS.push({
+    id: 'rakhsh', name: 'رخش', icon: 'warhorse', desc: 'رنگ‌های زرین و آتشین رخش، اسب تیزپای رستم — جایزهٔ پرده هفتم.',
+    pal: { R: '#e8a23a', r: '#a86a1e', S: '#f2e2b8', s: '#c9ae78', d: '#9a7e4a', C: '#fff0c8', c: '#e8d09a', D: '#7a5a2a' }, cost: 0
+  });
+
+  // ---- new characters ----
+  CHARS.rostam = { name: 'رستم، پهلوان جهان', av: 'rostam', side: '' };
+  CHARS.rakhsh = { name: 'رخش، اسب رستم', av: 'rakhsh', side: '' };
+  CHARS.siyavash = { name: 'سیاوش، شاهزادهٔ آتش', av: 'siyavash', side: '' };
+  CHARS.kaveh = { name: 'کاوهٔ آهنگر', av: 'kaveh', side: '' };
+  CHARS.yazdgerd = { name: 'یزدگرد، آخرین شاه', av: 'yazdgerd', side: '' };
+
+  // ---- acts 7 & 8 ----
+  ACTS.push({
+    n: 7, title: 'عصر پهلوانان', subtitle: 'هفت‌خوان، رخش و آتش سیاوش', scene: 'heroes',
+    slides: [
+      'پرده‌های پیشین گذشتند و نام تو در سرزمین‌ها پیچید؛ اما افسانه‌ها می‌گویند هر شاهی به پهلوانی نیاز دارد که بار سرنوشت را بر دوش بکشد. در دامنهٔ کوه سپید، مردی با گرز و اسبی تیزپا در راه است.',
+      'رستم، پهلوان جهان، به دروازه‌های قلعه‌ات آمده است: «اگر می‌خواهی سرزمینت را از تاریکی برهانی، باید هفت‌خوان را بگذرانی: نبرد، ساخت، کاوش، تجارت، پژوهش، دفاع و نبرد با دیو سپید. رخش آماده است؛ برخیز!»'
+    ]
+  });
+  ACTS.push({
+    n: 8, title: 'شاهان و امپراتوری‌ها', subtitle: 'کاوه، تخت و تاج، و آخرین راه', scene: 'kings',
+    slides: [
+      'عصر پهلوانان به پایان می‌رسد و نوبت شاهان است. از کوه‌های آهن، کاوهٔ آهنگر با پیش‌بند چرمی و درفشی از خون و آتش سر می‌رسد: «چکش من کوره را روشن می‌کند؛ اما تاج را باید خودت بر سر بگذاری.»',
+      'امپراتوری تو اکنون بر سر سه راه ایستاده است: راه جنگ، راه تجارت، یا راه فرهنگ. هر کدام پایانی دیگر و میراثی دیگر دارد. در دوردست، یزدگرد، آخرین شاه، آخرین راه را نشانت می‌دهد.'
+    ]
+  });
+
+  STORY.push(
+    {
+      id: 'p7_haft', act: 6, title: 'هفت‌خوان رستم', desc: 'هفت‌خوان را کامل کن: نبرد، ساخت، کاوش، تجارت، پژوهش، دفاع و نبرد با دیو سپید', target: 7, icon: 'sword', reward: { gold: 800, iron: 30, crystal: 10, feast: 10 },
+      cur: function () { return (typeof v55HaftDone === 'function') ? v55HaftDone() : 0; },
+      special: { act: 'v55haft', label: 'ورود به هفت‌خوان', icon: 'sword' },
+      brief: [
+        { who: 'narrator', text: 'کوه سپید زیر نور صبح می‌درخشد و هفت خوان در برابر پهلوان ایستاده است.' },
+        { who: 'rostam', text: 'سلام فرمانروا! من رستم‌ام، پهلوان جهان. هفت‌خوان هفت آزمون دارد: نبرد، ساخت، کاوش، تجارت، پژوهش، دفاع و دیو سپید. هر خوان را که بگذرانی، جایزه‌اش را می‌گیری.' },
+        { who: 'piran', text: 'از دکمهٔ «ورود به هفت‌خوان» یا دکمهٔ تاج کنار صفحه شروع کن. هر آزمون را با کارهای واقعی امپراتوری انجام بده؛ وقتی سبز شد، «ثبت» را بزن.' }
+      ],
+      done: [{ who: 'rostam', text: 'هفت‌خوان را کامل کردی! دیو سپید از پای درآمد و نامت در کنار پهلوانان جاودان شد. اکنون رخش را زین کن.' }]
+    },
+    {
+      id: 'p7_rakhsh', act: 6, title: 'رخش', desc: 'رخش، اسب تیزپای رستم را زین کن تا قهرمان رستم و پوستهٔ رخش را به دست بیاوری', target: 1, icon: 'warhorse', reward: { gold: 900, iron: 25, crystal: 12, feast: 12 },
+      cur: function () { return (st.v55 && st.v55.rakhsh) ? 1 : 0; },
+      special: { act: 'v55rakhsh', label: 'زین کردن رخش (۳۰۰ سکه و ۱۰۰ غذا)', icon: 'warhorse' },
+      brief: [
+        { who: 'rakhsh', text: 'شیهه‌ای بلند در دشت می‌پیچد؛ اسبی سرخ‌مو و تیزپا با یال آتشین نزدیک می‌شود.' },
+        { who: 'rostam', text: 'این رخش است، اسب من؛ هیچ‌کس جز پهلوان نمی‌تواند زینش کند. اگر او را زین کنی، هم قهرمان رستم به سپاهت می‌آید و هم پوستهٔ رخش برای امپراتوری‌ات باز می‌شود.' }
+      ],
+      done: [{ who: 'rostam', text: 'آفرین! رخش زیر زین آرام گرفت. از این پس پوستهٔ رخش در «ظاهر امپراتوری» در دسترس است و رستم در سپاه تو می‌جنگد.' }]
+    },
+    {
+      id: 'p7_siyavash', act: 6, title: 'سیاوش و آتش', desc: 'آزمون آتش را بگذران و در برابر شعله‌ها تصمیم اخلاقی بگیر', target: 1, icon: 'flame', reward: { gold: 1000, iron: 30, crystal: 15, brick: 40 },
+      cur: function () { return (st.v55 && st.v55.siyavash) ? 1 : 0; },
+      special: { act: 'v55siyavash', label: 'عبور از آتش', icon: 'flame' },
+      brief: [
+        { who: 'siyavash', text: 'شعله‌ها از دو سوی کوه بالا می‌گیرند. مردم می‌گویند هر که پاک باشد از آتش عبور می‌کند. من می‌خواهم بدانم تو در برابر آتش چه انتخابی می‌کنی.' },
+        { who: 'piran', text: 'این آزمون اخلاقی است: می‌توانی راه پاکی و آتش را برگزینی یا راه مصلحت و پیمان را. هر انتخاب باف دائمی به امپراتوری‌ات می‌دهد.' }
+      ],
+      done: [{ who: 'siyavash', text: 'آتش راه را نشان داد. تصمیم تو از این پس در سرنوشت سرزمین حک شده است.' }],
+      choice: {
+        prompt: 'سیاوش از میان شعله‌ها بیرون آمد؛ کدام راه را برای امپراتوری برمی‌گزینی؟',
+        options: [
+          { label: 'راه پاکی و آتش', text: 'در برابر آتش می‌ایستی و پاکی را انتخاب می‌کنی؛ مردم به عدالت تو ایمان می‌آورند.', effects: { defense: 0.08, happy: 8 }, reply: [{ who: 'siyavash', text: 'پاکی تو از آتش گذشت؛ دژهایت استوارتر و دل مردم روشن‌تر شد.' }] },
+          { label: 'راه مصلحت و پیمان', text: 'با آتش پیمان می‌بندی تا سپاه و کارگاه‌ها از دل شعله‌ها برخیزند.', effects: { army: 0.08, prod: 0.04 }, reply: [{ who: 'piran', text: 'مصلحت، گاهی سخت‌ترین راه است؛ اما سپاهت قوی‌تر و کارگاه‌هایت پرکارتر شدند.' }] }
+        ]
+      }
+    },
+    {
+      id: 'p8_kaveh', act: 7, title: 'کاوهٔ آهنگر', desc: 'آهنگری کاوه را بساز تا سنگ و چوب به آهن تبدیل شوند و درفش کاویانی برافراشته شود', target: 1, icon: 'anvil', reward: { gold: 1200, iron: 40, crystal: 15, plank: 30 },
+      cur: function () { return buildCount('kavehforge') > 0 ? 1 : 0; },
+      brief: [
+        { who: 'narrator', text: 'صدای چکش از کوه‌های آهن به گوش می‌رسد. کاوهٔ آهنگر پیش‌بند چرمی بر بسته و کوره‌اش را روشن کرده است.' },
+        { who: 'kaveh', text: 'سلام فرمانروا! من کاوه‌ام، آهنگر. آهن، استخوان امپراتوری است. یک آهنگری کاوه بساز تا سنگ و چوب را به آهن تبدیل کنیم و درفش کاویانی را برافرازیم.' },
+        { who: 'piran', text: 'آهنگری کاوه در پنل زمین‌های خالی، بخش ساختمان‌ها در دسترس است. پس از ساخت، در همان پنل دکمهٔ «ذوب آهن» را می‌بینی.' }
+      ],
+      done: [{ who: 'kaveh', text: 'کوره روشن شد و آهن از دل سنگ بیرون آمد! درفش کاویانی از این پس بر فراز قلعهٔ تو در اهتزاز است؛ آن را از «درفش و دیوار» انتخاب کن.' }]
+    },
+    {
+      id: 'p8_throne', act: 7, title: 'تخت و تاج', desc: 'یکی از سه راه جنگ، تجارت یا فرهنگ را برگزین و بونوس دائمی آن را بگیر', target: 1, icon: 'crown', reward: { gold: 1500, iron: 40, crystal: 20, feast: 15 },
+      cur: function () { return (st.v55 && st.v55.path) ? 1 : 0; },
+      special: { act: 'v55path', label: 'برگزیدن راه (جنگ / تجارت / فرهنگ)', icon: 'crown' },
+      brief: [
+        { who: 'narrator', text: 'تالار بزرگ از مشعل‌ها روشن است. تاج بر تخت انتظار می‌کشد و سه دروازه در برابر تو گشوده شده‌اند.' },
+        { who: 'yazdgerd', text: 'هر شاهی راهی برمی‌گزیند و تا همیشه با آن شناخته می‌شود: راه جنگ، راه تجارت، یا راه فرهنگ. انتخاب کن؛ این راه پایان داستانت را نیز رقم می‌زند.' }
+      ],
+      done: [{ who: 'yazdgerd', text: 'تاج بر سرت نشست و راهت در سنگ‌ها حک شد. اکنون آخرین راه پیش روی توست.' }]
+    },
+    {
+      id: 'p8_yazdgerd', act: 7, title: 'یزدگرد، آخرین راه', desc: 'یک شگفتی بزرگ (تخت جمشید یا پل صراط) بساز و سرنوشت امپراتوری را رقم بزن', target: 1, icon: 'persepolis', reward: { gold: 3000, iron: 60, crystal: 30, feast: 20 },
+      cur: function () { return (buildCount('persepolis') > 0 || buildCount('siratbridge') > 0) ? 1 : 0; },
+      special: { act: 'v55wonders', label: 'شگفتی‌های بزرگ', icon: 'persepolis' },
+      brief: [
+        { who: 'narrator', text: 'شب بلندی است و ستارگان بر فراز تختگاه می‌درخشند. آخرین شاه، یزدگرد، با ردایی کهنه و نگاهی آرام به دیدارت آمده است.' },
+        { who: 'yazdgerd', text: 'امپراتوری‌ها با شمشیر ساخته می‌شوند، با تجارت زنده می‌مانند و با فرهنگ جاودان می‌شوند. برای جاودانگی، یک شگفتی بزرگ بساز: تخت جمشید یا پل صراط. آن‌گاه نامت تا همیشه در تالار افسانه‌ها می‌ماند.' },
+        { who: 'piran', text: 'شگفتی‌های بزرگ در پنل «شگفتی‌های بزرگ» دیده می‌شوند و در پنل زمین‌های خالی ساخته می‌شوند. هر کدام یک بار ساخته می‌شود و بونوسی دائمی به کل امپراتوری می‌دهد.' }
+      ],
+      done: [{ who: 'yazdgerd', text: 'شگفتی بزرگ سر به آسمان کشید و نورش از فرسنگ‌ها دیده می‌شود. تاریخ این سرزمین را از این پس با نام تو می‌نویسد. به تالار افسانه‌ها خوش آمدی، فرمانروا!' }]
+    }
+  );
+
+  // ---- titles ----
+  TITLES.push(
+    { id: 't_haft', name: 'پهلوان هفت‌خوان', icon: 'sword', hint: 'هفت‌خوان رستم را کامل کن', cond: function () { return typeof v55HaftDone === 'function' && v55HaftDone() >= 7; } },
+    { id: 't_kaveh', name: 'کاوهٔ آهنگر', icon: 'anvil', hint: 'آهنگری کاوه را بساز', cond: function () { return buildCount('kavehforge') > 0; } },
+    { id: 't_chronicler', name: 'وقایع‌نگار جهان', icon: 'book', hint: 'هر سه کرونیکل جهان را کامل کن', cond: function () { return !!(st.v55 && st.v55.chronicles.claimed && st.v55.chronicles.claimed.filter(Boolean).length >= 3); } },
+    { id: 't_shahanshah', name: 'شاهنشاه', icon: 'crown', hint: 'پرده هشتم «شاهان و امپراتوری‌ها» را کامل کن', cond: function () { return !!(st.story && st.story.done); } }
+  );
+
+  // ---- achievements ----
+  ACH.push(
+    { id: 'v55forge', title: 'آهنگر', desc: 'آهنگری کاوه را بساز', icon: 'anvil', gold: 250, check: function () { return buildCount('kavehforge') > 0; } },
+    { id: 'v55iron', title: 'کورهٔ افروخته', desc: 'در مجموع ۱۰۰ آهن تولید کن', icon: 'iron', gold: 200, check: function () { return !!(st.v55 && st.v55.totalIron >= 100); } },
+    { id: 'v55hospital', title: 'شفاخانه', desc: 'یک بیمارستان بساز و مجروحی را درمان کن', icon: 'hospital', gold: 200, check: function () { return buildCount('hospital') > 0 && (st.stats.healed || 0) >= 1; } },
+    { id: 'v55walls', title: 'باروی رومی', desc: 'دیوار رومی را به سطح ۱۰ برسان', icon: 'wall', gold: 400, check: function () { return bldLvl('romanwall') >= 10; } },
+    { id: 'v55haft', title: 'هفت‌خوان', desc: 'هفت‌خوان رستم را کامل کن', icon: 'sword', gold: 600, check: function () { return typeof v55HaftDone === 'function' && v55HaftDone() >= 7; } },
+    { id: 'v55wonder', title: 'شگفتی‌ساز', desc: 'یک شگفتی بزرگ (تخت جمشید یا پل صراط) بساز', icon: 'persepolis', gold: 700, check: function () { return buildCount('persepolis') > 0 || buildCount('siratbridge') > 0; } },
+    { id: 'v55act8', title: 'شاهان و امپراتوری‌ها', desc: 'پرده هشتم داستان را کامل کن', icon: 'crown', gold: 1000, check: function () { return !!(st.story && st.story.done); } },
+    { id: 'v55goods', title: 'بازرگان عصر', desc: 'در مجموع ۱۰ کالای تازه (زره، اسب جنگی، درفش، طومار) بساز', icon: 'armor', gold: 250, check: function () { return (st.stats.v55Goods || 0) >= 10; } }
+  );
+
+  // ---- quests ----
+  QUESTS.push(
+    { id: 'v55forge', title: 'کورهٔ کاوه', desc: 'یک آهنگری کاوه بساز', target: 1, icon: 'anvil', reward: { gold: 400, iron: 10 }, cur: function () { return buildCount('kavehforge') > 0 ? 1 : 0; } },
+    { id: 'v55wonder', title: 'شگفتی بزرگ', desc: 'تخت جمشید یا پل صراط را بساز', target: 1, icon: 'persepolis', reward: { gold: 800, crystal: 15 }, cur: function () { return (buildCount('persepolis') > 0 || buildCount('siratbridge') > 0) ? 1 : 0; } }
+  );
+
+  // ---- what's new ----
+  var V55_WHATS_NEW = [
+    ['sword', 'پرده هفتم: عصر پهلوانان', 'سه فصل تازه با رستم، رخش و سیاوش: هفت‌خوان هفت‌مرحله‌ای (نبرد، ساخت، کاوش، تجارت، پژوهش، دفاع، دیو سپید)، زین کردن رخش با قهرمان رستم و پوستهٔ رخش، و آزمون آتش سیاوش با تصمیم اخلاقی و باف دائمی.'],
+    ['crown', 'پرده هشتم: شاهان و امپراتوری‌ها', 'کاوهٔ آهنگر و آهنگری کاوه، درفش کاویانی، انتخاب سه راه جنگ/تجارت/فرهنگ با سه پایان متفاوت، یزدگرد و تالار افسانه‌ها.'],
+    ['anvil', 'آهن، کریستال و کالاهای تازه', 'معدن آهن و معدن کریستال، آهنگری کاوه (۲ سنگ + ۱ چوب ← آهن هر ۴۵ ثانیه)، و چهار کالای تازه: زره، اسب جنگی، درفش و طومار.'],
+    ['home', 'ساختمان‌های تازه', 'کاخ فرمانده (ظرفیت قهرمان و +۵٪ سپاه)، انبار بزرگ/خزانه (سقف ۵۰۰۰×۱٫۶^سطح و محافظت از غارت)، بیمارستان (درمان با ۵۰٪ هزینه و زمان)، درفش‌خانه (+۲٪ مورال هر سطح)، سه دیوار چوبی/سنگی/رومی و دو شگفتی بزرگ: تخت جمشید و پل صراط.'],
+    ['tower', 'فیزیک تازه', 'هزینهٔ ارتقا ×۲ و زمان ساخت ×۱٫۹ در هر سطح، بونوس دیوار ضربی (۱٫۰۳^سطح)، جدول ضریب غنیمت بر اساس اختلاف سطح (+۴ تا −۴)، سه حالت حمله (حملهٔ کامل، غارت، محاصره با قوچ و منجنیق)، و نرخ ساخت «معماری» پله‌ای (+۱/۳/۶/۱۰/۱۵٪).'],
+    ['book', 'کرونیکل‌های جهان', 'سه هدف مشترک جهانی با نوار پیشرفت مشترک و پاداش جمعی: کرونیکل آهن، کرونیکل نبرد و کرونیکل کالا.'],
+    ['flag', 'درفش و دیوار', 'درفش کاویانی و درفش رخش را انتخاب کن، دیوار اصلی‌ات را برگزین و بونوس ضربی هر سه دیوار را ببین.'],
+    ['shield', 'گارانتی نسخه ۵٫۵', 'سیوهای نسخه ۵ با همهٔ چیزها منتقل می‌شوند؛ کلید تازهٔ pixel_empire_save_v5_5 تنها کلید نوشته‌شده است و از v5 یک پشتیبان عیناً گرفته می‌شود.']
+  ];
+
+  // ---- default v5.5 state ----
+  function defaultV55() {
+    return {
+      seenV55: false, unlocked: false, act8: false,
+      haft: { started: false, done: [false, false, false, false, false, false, false] },
+      counters: { battle: 0, build: 0, gather: 0, trade: 0, research: 0, defend: 0, boss: 0, iron: 0, goods: 0 },
+      rakhsh: false, siyavash: false, path: '', derafsh: false,
+      banner: 'empire', wallPick: 'roman', archLvl: 0,
+      forgeAt: {}, forgeCd: 0,
+      wounded: { spear: 0, archer: 0, knight: 0, dragonrider: 0, immortal: 0, ram: 0, catapult: 0 },
+      healing: [], attackMode: 'full', hero2: '',
+      chronicles: { week: Math.floor(Date.now() / V5_WEEK_MS), c: { iron: 0, battle: 0, goods: 0 }, npc: { iron: 0, battle: 0, goods: 0 }, claimed: [false, false, false] },
+      siege: {}, hallSeen: false, totalIron: 0, haftRewarded: []
+    };
+  }
+  // ------------------------------------------------------------------
+  // 4i. v5.5 logic: migration/sanitize, physics helpers, forge, hospital, walls,
+  //     great wonders, attack modes (full / raid / siege), haft, acts 7-8, chronicles
+  // ------------------------------------------------------------------
+  function v55Num(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; }
+  function v55ClampNum(v, a, b, d) { return clamp(v55Num(v, d), a, b); }
+
+  // ---------------- sanitize / migration ----------------
+  function sanitizeV55(s) {
+    var d = defaultV55(), now = Date.now();
+    s.v55 = (s.v55 && typeof s.v55 === 'object') ? s.v55 : d;
+    var v = s.v55;
+    v.seenV55 = !!v.seenV55;
+    v.unlocked = !!v.unlocked || !!(s.story && s.story.idx >= 24);
+    v.act8 = !!v.act8 || !!(s.story && s.story.idx >= 27);
+    // haft
+    var h = v.haft = (v.haft && typeof v.haft === 'object') ? v.haft : d.haft;
+    h.started = !!h.started;
+    if (!Array.isArray(h.done)) h.done = [];
+    for (var i = 0; i < V55_HAFT.length; i++) h.done[i] = !!h.done[i];
+    h.done.length = V55_HAFT.length;
+    // counters
+    var c = v.counters = (v.counters && typeof v.counters === 'object') ? v.counters : d.counters;
+    ['battle', 'build', 'gather', 'trade', 'research', 'defend', 'boss', 'iron', 'goods'].forEach(function (k) { c[k] = Math.max(0, v55Num(c[k], 0)); });
+    // flags
+    v.rakhsh = !!v.rakhsh; v.siyavash = !!v.siyavash; v.derafsh = !!v.derafsh; v.hallSeen = !!v.hallSeen;
+    if (!v.derafsh && s.buildings) { for (var bk in s.buildings) { if (s.buildings[bk] && s.buildings[bk].t === 'kavehforge') { v.derafsh = true; break; } } }
+    if (['war', 'trade', 'culture'].indexOf(v.path) < 0) v.path = '';
+    if (!V55_BANNERS.some(function (b) { return b.id === v.banner; })) v.banner = 'empire';
+    var bd = V55_BANNERS.filter(function (b) { return b.id === v.banner; })[0];
+    if (bd && bd.req === 'derafsh' && !v.derafsh) v.banner = 'empire';
+    if (bd && bd.req === 'rakhsh' && !v.rakhsh) v.banner = 'empire';
+    if (!V55_WALLS.some(function (w) { return w.id === v.wallPick; })) v.wallPick = 'roman';
+    v.archLvl = clamp(v55Num(v.archLvl, 0) | 0, 0, 5);
+    if (s.tech && s.tech.architecture && v.archLvl < 1) v.archLvl = 1;
+    v.forgeAt = (v.forgeAt && typeof v.forgeAt === 'object') ? v.forgeAt : {};
+    for (var fk in v.forgeAt) { v.forgeAt[fk] = v55Num(v.forgeAt[fk], 0); }
+    v.forgeCd = v55Num(v.forgeCd, 0);
+    // wounded + healing queue (drop unknown unit keys)
+    var wdIn = (v.wounded && typeof v.wounded === 'object') ? v.wounded : {};
+    var wd = v.wounded = {};
+    for (var uk in UNITS) wd[uk] = clamp(Math.floor(v55Num(wdIn[uk], 0)), 0, 99999);
+    if (!Array.isArray(v.healing)) v.healing = [];
+    v.healing = v.healing.filter(function (e) { return e && UNITS[e.unit] && e.n > 0 && typeof e.at === 'number'; }).slice(0, 40);
+    // attack mode / hero2 / siege damage
+    if (!V55_ATTACK_MODES.some(function (m) { return m.id === v.attackMode; })) v.attackMode = 'full';
+    if (typeof v.hero2 !== 'string' || (v.hero2 && (!s.heroes || !s.heroes.owned || !s.heroes.owned[v.hero2]))) v.hero2 = '';
+    v.siege = (v.siege && typeof v.siege === 'object') ? v.siege : {};
+    for (var ai = 0; ai < AI_DEFS.length; ai++) v.siege[ai] = clamp(v55Num(v.siege[ai], 0), 0, 1);
+    // chronicles
+    var ch = v.chronicles = (v.chronicles && typeof v.chronicles === 'object') ? v.chronicles : d.chronicles;
+    ch.week = v55Num(ch.week, Math.floor(now / V5_WEEK_MS)) | 0;
+    var wk = Math.floor(now / V5_WEEK_MS);
+    if (ch.week !== wk) { ch.week = wk; ch.c = { iron: 0, battle: 0, goods: 0 }; ch.npc = { iron: 0, battle: 0, goods: 0 }; ch.claimed = [false, false, false]; }
+    ch.c = (ch.c && typeof ch.c === 'object') ? ch.c : { iron: 0, battle: 0, goods: 0 };
+    ch.npc = (ch.npc && typeof ch.npc === 'object') ? ch.npc : { iron: 0, battle: 0, goods: 0 };
+    ['iron', 'battle', 'goods'].forEach(function (k) { ch.c[k] = Math.max(0, v55Num(ch.c[k], 0)); ch.npc[k] = Math.max(0, v55Num(ch.npc[k], 0)); });
+    if (!Array.isArray(ch.claimed)) ch.claimed = [false, false, false];
+    for (var ci = 0; ci < V55_CHRONICLES.length; ci++) ch.claimed[ci] = !!ch.claimed[ci];
+    ch.claimed.length = V55_CHRONICLES.length;
+    v.totalIron = Math.max(0, v55Num(v.totalIron, 0));
+    if (!Array.isArray(v.haftRewarded)) v.haftRewarded = [];
+    // stats used by v5.5
+    s.stats = s.stats || {};
+    s.stats.healed = Math.max(0, v55Num(s.stats.healed, 0));
+    s.stats.v55Goods = Math.max(0, v55Num(s.stats.v55Goods, 0));
+    s.v = SAVE_VERSION;
+    return s;
+  }
+
+
+  // ---------------- building gates ----------------
+  function v55BuildBlocker(i, t) {
+    var d = BUILDINGS[t];
+    if (!d || !d.v55) return '';
+    if (t === 'kavehforge' || t === 'bannerhall') {
+      if (!(st.v55 && st.v55.act8)) return 'در پرده هشتم «شاهان و امپراتوری‌ها» باز می‌شود.';
+    } else if (t === 'commanderpalace') {
+      if (!(st.v55 && st.v55.unlocked)) return 'در پرده هفتم «عصر پهلوانان» باز می‌شود.';
+    } else if (t === 'hospital') {
+      if (calcLevel() < 6) return 'سطح امپراتوری ۶ لازم است (فعلاً ' + fmt(calcLevel()) + ').';
+    } else if (t === 'ironmine' || t === 'crystalmine') {
+      if (!(st.v55 && st.v55.act8)) return 'در پرده هشتم «شاهان و امپراتوری‌ها» باز می‌شود.';
+      if (calcLevel() < 8) return 'سطح امپراتوری ۸ لازم است (فعلاً ' + fmt(calcLevel()) + ').';
+    } else if (t === 'woodwall') {
+      if (calcLevel() < 2) return 'سطح امپراتوری ۲ لازم است.';
+    } else if (t === 'stonewall') {
+      if (calcLevel() < 4) return 'سطح امپراتوری ۴ لازم است.';
+    } else if (t === 'romanwall') {
+      if (calcLevel() < 8) return 'سطح امپراتوری ۸ لازم است (فعلاً ' + fmt(calcLevel()) + ').';
+    } else if (t === 'persepolis' || t === 'siratbridge') {
+      if (!(st.v55 && st.v55.act8)) return 'در پرده هشتم «شاهان و امپراتوری‌ها» باز می‌شود.';
+      if (calcLevel() < 10) return 'برای شگفتی بزرگ به سطح امپراتوری ۱۰ نیاز داری (فعلاً ' + fmt(calcLevel()) + ').';
+    }
+    return '';
+  }
+
+  // ---------------- story hooks ----------------
+  function v55OnStoryAdvance(idx) {
+    if (!st || !st.v55) return;
+    if (idx >= 24 && !st.v55.unlocked) {
+      st.v55.unlocked = true;
+      addNotif('story', 'پرده هفتم: عصر پهلوانان', 'رستم و رخش در راه‌اند: هفت‌خوان، رخش و سیاوش و آتش. کاخ فرمانده و هفت‌خوان باز شد.', 'sword');
+      journal('عصر پهلوانان', 'پرده هفتم آغاز شد: رستم پهلوان به دروازه‌ها آمد و عصر پهلوانان آغاز گشت.');
+      scheduleSave();
+    }
+    if (idx >= 27 && !st.v55.act8) {
+      st.v55.act8 = true;
+      addNotif('story', 'پرده هشتم: شاهان و امپراتوری‌ها', 'کاوهٔ آهنگر آمد: آهنگری کاوه، معدن‌های آهن و کریستال، درفش‌خانه و شگفتی‌های بزرگ باز شدند.', 'crown');
+      journal('شاهان و امپراتوری‌ها', 'پرده هشتم آغاز شد: کاوهٔ آهنگر کوره را روشن کرد و راه شاهان گشوده شد.');
+      scheduleSave();
+    }
+  }
+  function v55OnStoryEnd() {
+    if (!st || !st.v55) return;
+    st.v55.hallSeen = true;
+    addNotif('story', 'تالار افسانه‌ها', 'داستان هشت‌پرده‌ای به پایان رسید و نام فرمانروا در تالار افسانه‌ها جاودان شد.', 'crown');
+  }
+  function v55PathName(id) { return V55_PATHS[id] ? V55_PATHS[id].name : ''; }
+
+  // ---------------- physics helpers (shared by new buildings/systems) ----------------
+  function v55CostAt(base, lvl) { return Math.round(base * Math.pow(2, Math.max(0, lvl - 1))); }
+  function v55TimeAt(baseSec, lvl) { return baseSec * Math.pow(1.9, Math.max(0, lvl - 1)); }
+  function v55UpCost(baseCost, lvl) {
+    var c = {};
+    for (var k in baseCost) c[k] = v55CostAt(baseCost[k], lvl);
+    return c;
+  }
+  function v55WallBonusOf(rate, lvl) { return Math.pow(1 + rate, lvl) - 1; }
+  function v55WallDef(id) { for (var i = 0; i < V55_WALLS.length; i++) if (V55_WALLS[i].id === id) return V55_WALLS[i]; return V55_WALLS[0]; }
+  function v55WallMult() {
+    if (!st || !st.buildings) return 1;
+    var m = 1;
+    for (var i = 0; i < V55_WALLS.length; i++) {
+      var w = V55_WALLS[i], lv = bldLvl(w.id);
+      if (lv > 0) m *= Math.pow(1 + w.rate, lv);
+    }
+    return m;
+  }
+  function v55WallBonus(id) { var w = v55WallDef(id); return v55WallBonusOf(w.rate, bldLvl(w.id)); }
+  function v55LootMult(diff) {
+    diff = Math.round(diff);
+    if (diff >= 4) return 2.0;
+    if (diff <= -4) return 0.05;
+    var v = V55_LOOT_TABLE[String(diff)];
+    return v == null ? 1.0 : v;
+  }
+  function v55AiLevel(ai) { return clamp(1 + Math.floor(aiPower(ai) / 45), 1, 30); }
+  function v55LevelDiff(ai) { return calcLevel() - v55AiLevel(ai); }
+  function v55LootMultFor(ai) { return v55LootMult(v55LevelDiff(ai)); }
+  function v55StorageCap(L) { return Math.round(5000 * Math.pow(1.6, Math.max(0, L))); }
+  function v55ExtraCap() {
+    var c = 0;
+    if (!st || !st.buildings) return 0;
+    for (var k in st.buildings) { var b = st.buildings[k]; if (b && b.t === 'warehouse') c += v55StorageCap(b.lvl); }
+    return c;
+  }
+  function v55Protection() {
+    var lv = bldLvl('warehouse');
+    if (lv <= 0) return 0;
+    return Math.min(0.75, 0.15 + 0.03 * lv);
+  }
+  function v55BuildSpeed() {
+    var lv = (st && st.v55) ? (st.v55.archLvl | 0) : 0;
+    var sp = 1 + (V55_ARCH_TIERS[clamp(lv, 0, 5)] || 0);
+    if (buildCount('siratbridge') > 0) sp += 0.15;
+    return sp;
+  }
+  function v55ArchCost() {
+    var lv = (st.v55.archLvl | 0) + 1;   // cost to reach level lv
+    return { gold: v55CostAt(300, lv), plank: v55CostAt(30, lv), brick: v55CostAt(30, lv) };
+  }
+  function v55ArchUpgrade() {
+    if (!st.tech.architecture) { toast('ابتدا پژوهش «معماری» را در شورا کامل کن.', 'err'); return false; }
+    if (st.v55.archLvl >= 5) { toast('معماری در بالاترین سطح است (+۱۵٪ سرعت ساخت).', 'err'); return false; }
+    var cost = v55ArchCost();
+    if (!canAfford(cost)) { toast('منابع کافی برای ارتقای معماری نیست.', 'err'); return false; }
+    pay(cost); st.v55.archLvl++;
+    Sound.play('fanfare'); haptic('ok');
+    toast('معماری سطح ' + fmt(st.v55.archLvl) + ': سرعت ساخت +' + fmt(Math.round(V55_ARCH_TIERS[st.v55.archLvl] * 100)) + '٪', 'gold');
+    emit('v55arch', { lvl: st.v55.archLvl });
+    afterChange();
+    return true;
+  }
+  function v55TrainCost(cost) {
+    var lv = bldLvl('kavehforge');
+    if (lv <= 0) return cost;
+    var mul = Math.max(0.5, 1 / (1 + 0.12 * lv));
+    var c = {};
+    for (var k in cost) c[k] = Math.max(1, Math.round(cost[k] * mul));
+    return c;
+  }
+  function v55HospitalCost(unit, n) {
+    n = Math.max(1, n | 0);
+    var u = UNITS[unit], c = {};
+    if (!u) return c;
+    for (var k in u.cost) c[k] = Math.max(1, Math.ceil(u.cost[k] * 0.5 * n));
+    return c;
+  }
+  function v55HospitalTime(unit) {
+    var tt = V55_TRAIN_TIME[unit] || 10;
+    return 0.5 * tt / v55BuildSpeed();
+  }
+  function v55HeroCap() { return 1 + bldLvl('commanderpalace'); }
+  function v55TowerTier() { var lv = bldLvl('tower'); return lv >= 5 ? 2 : (lv >= 3 ? 1 : 0); }
+  function v55TowerTierName() { return ['تصادفی', 'انبار', 'همه'][v55TowerTier()]; }
+  function v55SiegeMult() { return 1 + 0.12 * v55TowerTier(); }
+  function v55AttackMode(id) { for (var i = 0; i < V55_ATTACK_MODES.length; i++) if (V55_ATTACK_MODES[i].id === id) return V55_ATTACK_MODES[i]; return V55_ATTACK_MODES[0]; }
+  function v55ModeName(id) { return v55AttackMode(id).name; }
+  function v55AttackFood(id) { return v55AttackMode(id).food; }
+  function v55MarchSpeed(id) { return v55AttackMode(id).speed; }
+  function v55SetAttackMode(id) {
+    if (!V55_ATTACK_MODES.some(function (m) { return m.id === id; })) return false;
+    st.v55.attackMode = id;
+    Sound.play('tap'); haptic('light');
+    toast('حالت حمله: ' + v55ModeName(id) + ' — ' + v55AttackMode(id).desc, '');
+    if (sheetOpen) renderSheet();
+    if (modalKind === 'war') v3OpenWar('march');
+    return true;
+  }
+  function v55SetBanner(id) {
+    var b = V55_BANNERS.filter(function (x) { return x.id === id; })[0];
+    if (!b) return false;
+    if (b.req === 'derafsh' && !st.v55.derafsh) { toast('ابتدا درفش کاویانی را در پرده هشتم به دست آور.', 'err'); return false; }
+    if (b.req === 'rakhsh' && !st.v55.rakhsh) { toast('ابتدا رخش را زین کن.', 'err'); return false; }
+    st.v55.banner = id; Sound.play('tap'); haptic('light');
+    toast('درفش امپراتوری: ' + b.name, 'ok');
+    afterChange();
+    return true;
+  }
+  function v55SetWall(id) {
+    if (!V55_WALLS.some(function (w) { return w.id === id; })) return false;
+    st.v55.wallPick = id; Sound.play('tap');
+    toast('دیوار اصلی: ' + v55WallDef(id).name + ' — بونوس دفاعی کل ' + fmt1((v55WallMult() - 1) * 100) + '٪', '');
+    afterChange();
+    return true;
+  }
+  function v55SetHero2(id) {
+    if (!id) { st.v55.hero2 = ''; afterChange(); return true; }
+    if (!st.heroes.owned[id]) { toast('این قهرمان را نداری.', 'err'); return false; }
+    if (bldLvl('commanderpalace') < 1) { toast('برای قهرمان دوم ابتدا کاخ فرمانده را بساز.', 'err'); return false; }
+    if (id === st.heroes.active) { toast('این قهرمان همین حالا فعال است.', 'err'); return false; }
+    st.v55.hero2 = id; Sound.play('tap');
+    toast('قهرمان دوم: ' + heroById(id).name, 'ok');
+    afterChange();
+    return true;
+  }
+
+  // ---------------- aggregated bonuses / production hooks ----------------
+  function v55ExtraBonus(b) {
+    if (!st || !st.v55) return;
+    var v = st.v55;
+    var cp = bldLvl('commanderpalace');
+    if (cp > 0) b.army *= 1 + 0.05 * cp;
+    var bh = bldLvl('bannerhall');
+    if (bh > 0) b.army *= 1 + 0.02 * bh;
+    if (v.rakhsh) b.army *= 1.05;
+    var bn = V55_BANNERS.filter(function (x) { return x.id === v.banner; })[0];
+    if (bn && bn.bonus) applyV55Eff(b, bn.bonus);
+    if (v.path && V55_PATHS[v.path]) applyV55Eff(b, V55_PATHS[v.path].bonus);
+    if (v.hero2) {
+      var h2 = heroById(v.hero2);
+      if (h2 && st.heroes.owned[v.hero2]) {
+        var mult = heroMult(v.hero2);
+        if (h2.eff) {
+          if (h2.eff.prod) b.prod *= 1 + h2.eff.prod * mult;
+          if (h2.eff.gold) b.gold *= 1 + h2.eff.gold * mult;
+          if (h2.eff.wood) b.wood *= 1 + h2.eff.wood * mult;
+          if (h2.eff.stone) b.stone *= 1 + h2.eff.stone * mult;
+          if (h2.eff.food) b.food *= 1 + h2.eff.food * mult;
+          if (h2.eff.trade) b.trade *= 1 + h2.eff.trade * mult;
+          if (h2.eff.army) b.army *= 1 + h2.eff.army * mult;
+          if (h2.eff.defense) b.defense *= 1 + h2.eff.defense * mult;
+          if (h2.eff.happy) b.happy += h2.eff.happy * mult;
+          if (h2.eff.cap) b.cap *= 1 + h2.eff.cap * mult;
+          if (h2.eff.xp) b.xp *= 1 + h2.eff.xp * mult;
+          if (h2.eff.boss) b.boss *= 1 + h2.eff.boss * mult;
+        }
+      }
+    }
+    if (buildCount('persepolis') > 0) b.gold *= 1.10;
+  }
+  function applyV55Eff(b, eff) {
+    if (eff.prod) b.prod *= 1 + eff.prod;
+    if (eff.gold) b.gold *= 1 + eff.gold;
+    if (eff.wood) b.wood *= 1 + eff.wood;
+    if (eff.stone) b.stone *= 1 + eff.stone;
+    if (eff.food) b.food *= 1 + eff.food;
+    if (eff.trade) b.trade *= 1 + eff.trade;
+    if (eff.army) b.army *= 1 + eff.army;
+    if (eff.defense) b.defense *= 1 + eff.defense;
+    if (eff.happy) b.happy += eff.happy;
+    if (eff.xp) b.xp *= 1 + eff.xp;
+  }
+  function v55ApplyRates(r, mult, v3b) {
+    if (!st || !st.buildings) return;
+    for (var k in st.buildings) {
+      var b = st.buildings[k], d = BUILDINGS[b.t];
+      if (!d || !d.mine) continue;
+      var rate = 0.5 * Math.pow(1.25, b.lvl - 1) * mult * (v3b && v3b.prod ? v3b.prod : 1);
+      r[d.mine] = (r[d.mine] || 0) + rate;
+    }
+  }
+  function v55ExtraCapFn() { return v55ExtraCap(); }
+
+  // ---------------- forge (Kaveh's Forge) ----------------
+  function v55ForgeInfo(plot) {
+    var b = st.buildings[plot];
+    if (!b || b.t !== 'kavehforge') return null;
+    var lvl = b.lvl;
+    var dur = 45000 / v55BuildSpeed();
+    var rem = Math.max(0, ((st.v55.forgeAt[plot] || 0) - Date.now()) / 1000);
+    return { lvl: lvl, cost: { stone: 2 * lvl, wood: lvl }, give: lvl, rem: rem, dur: dur / 1000 };
+  }
+  function v55ForgeIron(plot) {
+    var info = v55ForgeInfo(plot);
+    if (!info) return false;
+    if (Date.now() < (st.v55.forgeAt[plot] || 0)) { toast('کوره در حال ذوب است: ' + fmtTime((st.v55.forgeAt[plot] - Date.now()) / 1000), 'err'); return false; }
+    if (!canAfford(info.cost)) { toast('برای ذوب آهن به ' + fmt(info.cost.stone) + ' سنگ و ' + fmt(info.cost.wood) + ' چوب نیاز داری.', 'err'); return false; }
+    if (st.res.iron >= capOf('iron') - 0.5) { toast('انبار آهن پر است!', 'err'); return false; }
+    pay(info.cost);
+    grant({ iron: info.give });
+    st.v55.forgeAt[plot] = Date.now() + info.dur * 1000;
+    st.v55.totalIron += info.give;
+    st.stats.v55Goods = (st.stats.v55Goods || 0);
+    v55BumpChronicle('iron', info.give);
+    fx(plot, '+' + fmt(info.give) + ' آهن', '#d5e0e8');
+    burst(plot, ['#d5e0e8', '#ff8a2a', '#ffffff'], 10);
+    Sound.play('build'); haptic('ok');
+    toast('آهن ذوب شد: +' + fmt(info.give) + ' آهن (کوره تا ' + fmtTime(info.dur) + ' دیگر آماده می‌شود)', 'ok');
+    emit('v55iron', { plot: plot, amount: info.give });
+    afterChange();
+    return true;
+  }
+
+  // ---------------- new goods refining ----------------
+  function v55DoRefine(plot, kind) {
+    var r = V55_REFINE[kind], b = st.buildings[plot];
+    if (!r || !b || owners[plot] !== PLAYER || r.at.indexOf(b.t) < 0) return false;
+    if (!canAfford(r.cost)) { toast('برای ' + r.name + ' به ' + r.desc + ' نیاز داری.', 'err'); return false; }
+    if ((st.goods[kind] || 0) > 9900) { toast('انبار کالاها پر است.', 'err'); return false; }
+    pay(r.cost);
+    st.goods[kind] = (st.goods[kind] || 0) + r.give;
+    st.stats.refined++;
+    st.stats.v55Goods = (st.stats.v55Goods || 0) + r.give;
+    v55BumpChronicle('goods', r.give);
+    fx(plot, '+' + fmt(r.give) + ' ' + r.name, '#ffe08a');
+    burst(plot, ['#ffd23f', '#c0c8d0', '#ffffff'], 8);
+    Sound.play('gather'); haptic('light');
+    toast(r.name + ' ساخته شد: +' + fmt(r.give) + ' (هزینه: ' + r.desc + ')', 'ok');
+    emit('v55refined', { plot: plot, kind: kind, amount: r.give });
+    afterChange();
+    return true;
+  }
+
+  // ---------------- wounded + hospital ----------------
+  function v55Wound(unit, n) {
+    if (!st || !st.v55 || !UNITS[unit]) return;
+    n = Math.max(0, n | 0);
+    st.v55.wounded[unit] = (st.v55.wounded[unit] || 0) + n;
+  }
+  function v55WoundedTotal() {
+    var t = 0;
+    for (var k in st.v55.wounded) t += st.v55.wounded[k] || 0;
+    return t;
+  }
+  function v55HealUnit(unit, n) {
+    if (buildCount('hospital') < 1) { toast('ابتدا یک بیمارستان بساز.', 'err'); return false; }
+    var w = st.v55.wounded[unit] || 0;
+    if (w < 1) { toast('مجروحی از این نوع نداری.', 'err'); return false; }
+    n = clamp(n | 0, 1, w);
+    var cost = v55HospitalCost(unit, n);
+    if (!canAfford(cost)) { toast('منابع کافی برای درمان نیست (' + n + ' نفر: نصف هزینهٔ آموزش).', 'err'); return false; }
+    pay(cost);
+    st.v55.wounded[unit] -= n;
+    var timeMs = Math.round(v55HospitalTime(unit) * 1000);
+    st.v55.healing.push({ unit: unit, n: n, at: Date.now() + timeMs, t0: Date.now() });
+    Sound.play('coin'); haptic('ok');
+    toast(fmt(n) + ' ' + UNITS[unit].name + ' در بیمارستان بستری شد؛ درمان: ' + fmtTime(timeMs / 1000) + ' (۵۰٪ زمان آموزش)', 'ok');
+    emit('v55healStart', { unit: unit, n: n });
+    afterChange();
+    return true;
+  }
+  function v55HealAll() {
+    if (buildCount('hospital') < 1) { toast('ابتدا یک بیمارستان بساز.', 'err'); return false; }
+    var total = 0, list = [];
+    for (var k in UNITS) { var w = st.v55.wounded[k] || 0; if (w > 0) { list.push([k, w]); total += w; } }
+    if (!list.length) { toast('مجروحی برای درمان نیست.', 'err'); return false; }
+    var cost = {};
+    list.forEach(function (it) { var c = v55HospitalCost(it[0], it[1]); for (var k in c) cost[k] = (cost[k] || 0) + c[k]; });
+    if (!canAfford(cost)) { toast('منابع کافی برای درمان همه (' + fmt(total) + ' نفر) نیست.', 'err'); return false; }
+    pay(cost);
+    var now = Date.now();
+    list.forEach(function (it) {
+      st.v55.wounded[it[0]] -= it[1];
+      st.v55.healing.push({ unit: it[0], n: it[1], at: now + Math.round(v55HospitalTime(it[0]) * 1000), t0: now });
+    });
+    Sound.play('fanfare'); haptic('ok');
+    toast(fmt(total) + ' مجروح برای درمان بستری شد (۵۰٪ هزینه و ۵۰٪ زمان).', 'ok');
+    emit('v55healStart', { all: true, n: total });
+    afterChange();
+    return true;
+  }
+  function v55Tick(dt) {
+    if (!st || !st.v55) return;
+    var now = Date.now(), H = st.v55.healing;
+    if (H && H.length) {
+      for (var i = H.length - 1; i >= 0; i--) {
+        if (now < H[i].at) continue;
+        var e = H.splice(i, 1)[0];
+        st.army[e.unit] = (st.army[e.unit] || 0) + e.n;
+        st.stats.healed = (st.stats.healed || 0) + e.n;
+        addNotif('war', 'درمان شد', fmt(e.n) + ' ' + UNITS[e.unit].name + ' از بیمارستان مرخص شد و به سپاه پیوست.', 'hospital');
+        toast(fmt(e.n) + ' ' + UNITS[e.unit].name + ' درمان شد و به سپاه برگشت.', 'ok');
+        emit('v55healed', { unit: e.unit, n: e.n });
+        scheduleSave();
+      }
+    }
+  }
+
+  // ---------------- attack modes: raid / siege resolution ----------------
+  function v55ArmyReturn(army) { army.state = 'return'; army.path = army.path.slice().reverse(); army.p = 0; }
+  function v55WoundOne() {
+    var order = ['spear', 'archer', 'knight', 'immortal', 'dragonrider', 'ram', 'catapult'];
+    for (var i = 0; i < order.length; i++) { var u = order[i]; if ((st.army[u] || 0) > 0) { st.army[u]--; v55Wound(u, 1); return UNITS[u].name; } }
+    return '';
+  }
+  function v55ResolveRaidMarch(army) {
+    var ai = army.ai, target = army.target, a = AI_DEFS[ai];
+    var h1 = hash2(target, st.war.stats.battlesWon + st.war.stats.battlesLost + 7, 919), h2 = hash2(target, Date.now() % 100000, 717);
+    var attacker = Math.round(army.power * (0.92 + h1 * 0.2));
+    var defender = aiDefense(ai, target);
+    var win = attacker >= defender;
+    var w = v3AtWar(ai) || v3DeclareWar(ai);
+    var lm = v55LootMultFor(ai), diff = v55LevelDiff(ai);
+    var report = { t: Date.now(), ai: ai, target: target, win: win, attacker: attacker, defender: defender, rounds: [], text: '', spoils: null, capital: false, mode: 'raid', lootMult: lm };
+    if (win) {
+      var loot = {
+        gold: Math.round((45 + aiPower(ai) * 0.16 + h2 * 30) * lm),
+        wood: Math.round((22 + h2 * 12) * lm),
+        stone: Math.round((18 + h2 * 10) * lm),
+        food: Math.round((20 + h2 * 10) * lm)
+      };
+      grant(loot);
+      st.war.stats.battlesWon++; st.stats.battlesWon = (st.stats.battlesWon || 0) + 1; w.wins++;
+      w.score += 25 + Math.round(h2 * 10);
+      report.spoils = loot;
+      report.text = 'غارت (' + fmt(xOf(target) + 1) + '، ' + fmt(yOf(target) + 1) + '): سپاه تو (' + fmt(attacker) + ') مدافع (' + fmt(defender) + ') را شکست و با غنیمت بازگشت — ضریب غنیمت ' + fmt(Math.round(lm * 100)) + '٪ (اختلاف سطح ' + fmt(diff) + '). غنیمت: ' + fmt(loot.gold) + ' سکه، ' + fmt(loot.wood) + ' چوب، ' + fmt(loot.stone) + ' سنگ و ' + fmt(loot.food) + ' غذا. زمینی تصرف نشد.';
+      bumpGoal('battle', 1); bumpAlliance('battles', 1);
+      st.diplo[ai].rel = Math.max(0, st.diplo[ai].rel - 8);
+      addSeasonXP(V3_XP.battleWin);
+      addNotif('war', 'غارت موفق', report.text, 'gold');
+      toast('غارت موفق: +' + fmt(loot.gold) + ' سکه و منابع دیگر (بدون تصرف زمین).', 'gold');
+      confetti(18); Sound.play('battle');
+    } else {
+      st.war.stats.battlesLost++; st.stats.battlesLost = (st.stats.battlesLost || 0) + 1; w.losses++; w.score -= 8;
+      var lostUnit = v55WoundOne();
+      report.text = 'غارت ناموفق (' + fmt(xOf(target) + 1) + '، ' + fmt(yOf(target) + 1) + '): سپاه تو (' + fmt(attacker) + ') در برابر مدافع (' + fmt(defender) + ') شکست خورد و عقب نشست. ' + (lostUnit ? 'یک ' + lostUnit + ' مجروح شد.' : '');
+      addSeasonXP(V3_XP.battleLoss);
+      addNotif('war', 'شکست در غارت', report.text, 'shield');
+      toast(report.text, 'err'); Sound.play('error');
+    }
+    burst(target, win ? ['#ffd23f', '#ffe08a', '#ffffff'] : ['#b9c4c0', '#ffffff'], 22);
+    v3Log('battle', report.text, { ai: ai, win: win, target: target, attacker: attacker, defender: defender, mode: 'raid' });
+    journal(win ? 'غارت موفق' : 'شکست در غارت', report.text);
+    v55ArmyReturn(army);
+    st.war.lastReport = report;
+    emit('battleEnded', report);
+    return report;
+  }
+  function v55ResolveSiegeMarch(army) {
+    var ai = army.ai, target = army.target, a = AI_DEFS[ai];
+    var h1 = hash2(target, st.war.stats.battlesWon + st.war.stats.battlesLost + 13, 929), h2 = hash2(target, Date.now() % 100000, 727);
+    var siegeMult = v55SiegeMult();
+    var attacker = Math.round(army.power * siegeMult * (0.9 + h1 * 0.2));
+    var defender = aiDefense(ai, target);
+    var win = attacker >= defender;
+    var w = v3AtWar(ai) || v3DeclareWar(ai);
+    var lm = v55LootMultFor(ai), diff = v55LevelDiff(ai);
+    var report = { t: Date.now(), ai: ai, target: target, win: win, attacker: attacker, defender: defender, rounds: [], text: '', spoils: null, capital: false, mode: 'siege', lootMult: lm, wallDamage: 0 };
+    if (win) {
+      var engines = Math.min(6, (st.army.ram || 0) + (st.army.catapult || 0));
+      var dmg = Math.min(1 - (st.v55.siege[ai] || 0), 0.16 + 0.03 * engines + 0.04 * v55TowerTier());
+      st.v55.siege[ai] = Math.min(1, (st.v55.siege[ai] || 0) + dmg);
+      report.wallDamage = dmg;
+      var loot = { gold: Math.round((25 + aiPower(ai) * 0.08 + h2 * 15) * lm * 0.7), stone: Math.round((14 + h2 * 8) * lm) };
+      grant(loot);
+      st.war.stats.battlesWon++; st.stats.battlesWon = (st.stats.battlesWon || 0) + 1; w.wins++;
+      w.score += 35 + Math.round(h2 * 10);
+      report.spoils = loot;
+      report.text = 'محاصرهٔ موفق (' + fmt(xOf(target) + 1) + '، ' + fmt(yOf(target) + 1) + '): با قوچ‌ها و منجنیق‌ها دیوارهای ' + a.name + ' شکست (آسیب دیوار ' + fmt(Math.round(dmg * 100)) + '٪، مجموع ' + fmt(Math.round(st.v55.siege[ai] * 100)) + '٪ — دفاع دشمن تا ' + fmt(Math.round((1 - v55AiDefenseMult(ai)) * 100)) + '٪ کم شد). هدف‌گیری برج: ' + v55TowerTierName() + '. غنیمت: ' + fmt(loot.gold) + ' سکه و ' + fmt(loot.stone) + ' سنگ. زمینی تصرف نشد.';
+      bumpGoal('battle', 1); bumpAlliance('battles', 1);
+      addSeasonXP(V3_XP.battleWin);
+      addNotif('war', 'محاصرهٔ موفق', report.text, 'tower');
+      toast('محاصره موفق: دیوارهای دشمن ' + fmt(Math.round(dmg * 100)) + '٪ آسیب دید.', 'ok');
+      if (typeof shake === 'function') shake(8);
+      Sound.play('battle');
+    } else {
+      st.war.stats.battlesLost++; st.stats.battlesLost = (st.stats.battlesLost || 0) + 1; w.losses++; w.score -= 10;
+      var lostUnit = v55WoundOne();
+      report.text = 'محاصرهٔ ناموفق (' + fmt(xOf(target) + 1) + '، ' + fmt(yOf(target) + 1) + '): سپاه محاصره‌گر (' + fmt(attacker) + ') در برابر مدافع (' + fmt(defender) + ') عقب نشست. ' + (lostUnit ? 'یک ' + lostUnit + ' مجروح شد.' : '');
+      addSeasonXP(V3_XP.battleLoss);
+      addNotif('war', 'شکست در محاصره', report.text, 'shield');
+      toast(report.text, 'err'); Sound.play('error');
+    }
+    burst(target, win ? ['#c9a26a', '#ffd23f', '#ffffff'] : ['#b9c4c0', '#ffffff'], 24);
+    v3Log('battle', report.text, { ai: ai, win: win, target: target, attacker: attacker, defender: defender, mode: 'siege' });
+    journal(win ? 'محاصرهٔ موفق' : 'شکست در محاصره', report.text);
+    v55ArmyReturn(army);
+    st.war.lastReport = report;
+    emit('battleEnded', report);
+    return report;
+  }
+  function v55AiDefenseMult(ai) {
+    if (!st || !st.v55) return 1;
+    return Math.max(0.5, 1 - 0.5 * (st.v55.siege[ai] || 0));
+  }
+
+  // ---------------- haft (7 trials) ----------------
+  function v55HaftDone() { return st.v55.haft.done.filter(Boolean).length; }
+  function v55HaftStage(i) { return V55_HAFT[i]; }
+  function v55HaftReady(i) {
+    var stg = V55_HAFT[i];
+    if (!stg) return false;
+    return (st.v55.counters[stg.key] || 0) >= stg.need;
+  }
+  function v55StartHaft() { if (!st.v55.haft.started) { st.v55.haft.started = true; scheduleSave(); } return true; }
+  function v55HaftClaim(i) {
+    var stg = V55_HAFT[i];
+    if (!stg) return null;
+    if (st.v55.haft.done[i]) { toast('این خوان را قبلاً ثبت کرده‌ای.', 'err'); return null; }
+    if (!v55HaftReady(i)) { toast('هنوز این آزمون را کامل نکرده‌ای: ' + stg.desc, 'err'); return null; }
+    st.v55.haft.started = true;
+    st.v55.haft.done[i] = true;
+    var extras = v3GrantBundle(stg.reward);
+    addNotif('story', 'هفت‌خوان: ' + stg.name, 'خوان ثبت شد! جایزه: ' + seasonRewardText(stg.reward) + (extras.length ? ' • ' + extras.join('، ') : ''), stg.icon);
+    confetti(26); Sound.play('fanfare'); haptic('ok');
+    toast('خوان ثبت شد: ' + stg.name + ' — جایزه: ' + seasonRewardText(stg.reward), 'gold');
+    emit('v55haft', { stage: i, done: v55HaftDone() });
+    afterChange();
+    return stg;
+  }
+  function v55HaftBoss() {
+    var now = Date.now();
+    if (st.v55.counters.boss >= 1) { toast('دیو سپید را قبلاً شکست داده‌ای.', ''); return { win: true, already: true }; }
+    if (now < (st.v55.bossAt || 0)) { toast('سپاه در حال آماده‌سازی است: ' + fmtTime((st.v55.bossAt - now) / 1000), 'err'); return { win: false }; }
+    var my = Math.round(warPower() * 1.15);
+    if (my >= V55_BOSS_POWER) {
+      st.v55.counters.boss = 1;
+      st.v55.bossAt = now + 3000;
+      addNotif('story', 'دیو سپید از پای درآمد', 'رستم گرز خود را بر فرق دیو سپید کوبید! خوان هفتم کامل شد.', 'flame');
+      journal('خوان هفتم', 'دیو سپید با قدرت ' + fmt(my) + ' از پای درآمد.');
+      confetti(40); flashScreen(0.3, '#ffd23f'); Sound.play('fanfare'); haptic('ok');
+      toast('دیو سپید شکست خورد! حالا در هفت‌خوان، خوان هفتم را «ثبت» کن.', 'gold');
+      emit('v55haftBoss', { win: true, power: my });
+      afterChange();
+      return { win: true, my: my, need: V55_BOSS_POWER };
+    }
+    st.v55.bossAt = now + 3000;
+    toast('دیو سپید (' + fmt(V55_BOSS_POWER) + ') از سپاه تو (' + fmt(my) + ') قوی‌تر است؛ سپاه و دیوارها را قوی‌تر کن.', 'err');
+    Sound.play('error'); haptic('err');
+    return { win: false, my: my, need: V55_BOSS_POWER };
+  }
+  function v55SummonRakhsh() {
+    if (st.v55.rakhsh) { toast('رخش را قبلاً زین کرده‌ای.', ''); return false; }
+    if (st.res.gold < V55_HAFT_SUMMON_COST.gold || st.res.food < V55_HAFT_SUMMON_COST.food) { toast('برای زین کردن رخش به ' + fmt(V55_HAFT_SUMMON_COST.gold) + ' سکه و ' + fmt(V55_HAFT_SUMMON_COST.food) + ' غذا نیاز داری.', 'err'); return false; }
+    st.res.gold -= V55_HAFT_SUMMON_COST.gold; st.res.food -= V55_HAFT_SUMMON_COST.food;
+    st.v55.rakhsh = true;
+    var heroRes = grantHero('rostam');
+    grantSkin('rakhsh');
+    addNotif('story', 'رخش زین شد', 'رخش، اسب تیزپای رستم، زین شد! قهرمان «رستم» به دست آمد و پوستهٔ «رخش» باز شد.', 'warhorse');
+    journal('رخش', 'رخش زین شد؛ رستم به سپاه پیوست و پوستهٔ رخش در دسترس قرار گرفت.');
+    confetti(36); Sound.play('fanfare'); haptic('ok');
+    toast('رخش زین شد! قهرمان رستم و پوستهٔ رخش به دست آمد.', 'gold');
+    emit('v55rakhsh', {});
+    afterChange();
+    return true;
+  }
+  function v55SiyavashTrial() {
+    if (st.v55.siyavash) { toast('آزمون آتش را قبلاً گذرانده‌ای.', ''); return false; }
+    st.v55.siyavash = true;
+    addNotif('story', 'آزمون آتش', 'سیاوش از میان شعله‌ها گذشت؛ حالا جایزهٔ این خوان را بگیر و تصمیم اخلاقی را برگزین.', 'flame');
+    journal('سیاوش و آتش', 'آزمون آتش گذرانده شد و شعله‌ها راه را گشودند.');
+    confetti(24); flashScreen(0.25, '#ff8a2a'); Sound.play('fanfare'); haptic('ok');
+    toast('آزمون آتش گذرانده شد! حالا مأموریت را کامل کن و تصمیم بگیر.', 'ok');
+    emit('v55siyavash', {});
+    afterChange();
+    return true;
+  }
+  function v55SetPath(path, silent) {
+    if (!V55_PATHS[path]) return false;
+    if (st.v55.path) { if (!silent) toast('راهت را برگزیده‌ای: ' + v55PathName(st.v55.path), ''); return st.v55.path === path; }
+    st.v55.path = path;
+    st.story.choices['p8_throne'] = V55_PATH_ORDER.indexOf(path);
+    var p = V55_PATHS[path];
+    addNotif('story', 'تخت و تاج: ' + p.name, 'راه ' + p.name + ' را برگزیدی: ' + p.desc, p.icon);
+    journal('تخت و تاج', 'راه ' + p.name + ' برگزیده شد: ' + p.desc);
+    if (!silent) {
+      confetti(36); Sound.play('fanfare'); haptic('ok');
+      toast('راه ' + p.name + ' برگزیده شد: ' + p.desc, 'gold');
+      emit('v55path', { path: path });
+      afterChange();
+    }
+    return true;
+  }
+
+  // ---------------- chronicles (shared world goals) ----------------
+  function v55EnsureChronicles() {
+    if (!st || !st.v55) return;
+    var ch = st.v55.chronicles, wk = Math.floor(Date.now() / V5_WEEK_MS);
+    if (!ch || ch.week !== wk) {
+      st.v55.chronicles = { week: wk, c: { iron: 0, battle: 0, goods: 0 }, npc: { iron: 0, battle: 0, goods: 0 }, claimed: [false, false, false] };
+    }
+  }
+  function v55ChronTotal(i) {
+    v55EnsureChronicles();
+    var d = V55_CHRONICLES[i], ch = st.v55.chronicles;
+    return Math.min(d.target, (ch.c[d.key] || 0) + (ch.npc[d.key] || 0));
+  }
+  function v55ChronReady(i) { return v55ChronTotal(i) >= V55_CHRONICLES[i].target; }
+  function v55BumpChronicle(key, n) {
+    v55EnsureChronicles();
+    var ch = st.v55.chronicles;
+    if (ch.c[key] == null) ch.c[key] = 0;
+    ch.c[key] = Math.min(99999, ch.c[key] + Math.max(0, n || 0));
+  }
+  function v55ChronClaim(i) {
+    var d = V55_CHRONICLES[i];
+    if (!d) return null;
+    v55EnsureChronicles();
+    var ch = st.v55.chronicles;
+    if (ch.claimed[i]) { toast('این پاداش را قبلاً گرفته‌ای.', 'err'); return null; }
+    if (!v55ChronReady(i)) { toast('کرونیکل هنوز کامل نشده: ' + fmt(v55ChronTotal(i)) + ' از ' + fmt(d.target), 'err'); return null; }
+    ch.claimed[i] = true;
+    var extras = v3GrantBundle(d.reward);
+    addNotif('story', 'پاداش جمعی ' + d.name, 'کرونیکل جهان کامل شد! پاداش جمعی: ' + seasonRewardText(d.reward) + (extras.length ? ' • ' + extras.join('، ') : ''), d.icon);
+    confetti(44); flashScreen(0.25, '#ffd23f'); Sound.play('fanfare'); haptic('ok');
+    toast('پاداش جمعی ' + d.name + ' دریافت شد: ' + seasonRewardText(d.reward), 'gold');
+    emit('v55chronicle', { id: d.id, index: i });
+    afterChange();
+    return d;
+  }
+  function v55WorldTick() {
+    if (!st || !st.v55) return;
+    v55EnsureChronicles();
+    var ch = st.v55.chronicles, wk = ch.week, tick = st.aiTicks || 0;
+    for (var i = 0; i < V55_CHRONICLES.length; i++) {
+      var d = V55_CHRONICLES[i];
+      if (ch.claimed[i]) continue;
+      var inc = 1 + Math.floor(hash2(wk + i * 17, tick * 7 + i * 3, 4242) * 3);
+      ch.npc[d.key] = Math.min(d.target, (ch.npc[d.key] || 0) + inc);
+    }
+  }
+
+  // ---------------- unlock hints ----------------
+  function v55NextUnlock() {
+    if (!st || !st.v55) return null;
+    if (!st.v55.unlocked) return { title: 'عصر پهلوانان', text: 'با پایان پرده ششم (پیمان آتش) پرده هفتم و هفت‌خوان باز می‌شود', icon: 'sword' };
+    var ss = (typeof storyState === 'function') ? storyState() : null;
+    if (ss) {
+      if (ss.s.id === 'p7_haft') return { title: 'هفت‌خوان رستم', text: 'خوان‌های هفت‌گانه را کامل کن (' + fmt(v55HaftDone()) + ' از ۷)', icon: 'sword' };
+      if (ss.s.id === 'p7_rakhsh' && !st.v55.rakhsh) return { title: 'رخش', text: 'رخش را زین کن تا قهرمان رستم و پوستهٔ رخش باز شود', icon: 'warhorse' };
+      if (ss.s.id === 'p7_siyavash' && !st.v55.siyavash) return { title: 'سیاوش و آتش', text: 'آزمون آتش را بگذران و تصمیم اخلاقی بگیر', icon: 'flame' };
+      if (ss.s.id === 'p8_kaveh' && buildCount('kavehforge') < 1) return { title: 'آهنگری کاوه', text: 'آهنگری کاوه را بساز', icon: 'anvil' };
+      if (ss.s.id === 'p8_throne' && !st.v55.path) return { title: 'تخت و تاج', text: 'یکی از سه راه جنگ، تجارت یا فرهنگ را برگزین', icon: 'crown' };
+      if (ss.s.id === 'p8_yazdgerd' && buildCount('persepolis') < 1 && buildCount('siratbridge') < 1) return { title: 'شگفتی بزرگ', text: 'تخت جمشید یا پل صراط را بساز', icon: 'persepolis' };
+    }
+    for (var i = 0; i < V55_CHRONICLES.length; i++) if (!st.v55.chronicles.claimed[i] && v55ChronReady(i)) return { title: 'پاداش جمعی ' + V55_CHRONICLES[i].name, text: 'کرونیکل کامل شد؛ پاداش جمعی آماده دریافت است', icon: V55_CHRONICLES[i].icon };
+    if (!st.story.done) return { title: 'شاهان و امپراتوری‌ها', text: 'داستان را تا پرده هشتم ادامه بده', icon: 'crown' };
+    if (v55WoundedTotal() > 0 && buildCount('hospital') > 0) return { title: 'بیمارستان', text: fmt(v55WoundedTotal()) + ' مجروح در انتظار درمان', icon: 'hospital' };
+    return null;
+  }
+
+  // ---------------- event hook ----------------
+  function v55OnEvent(ev, data) {
+    if (!st || !st.v55) return;
+    data = data || {};
+    var c = st.v55.counters;
+    switch (ev) {
+      case 'battleEnded': if (data.win) { c.battle++; v55BumpChronicle('battle', 1); } break;
+      case 'expedition': if (data.win) { c.battle++; v55BumpChronicle('battle', 1); } break;
+      case 'leagueBattle': if (data.win) { c.battle++; v55BumpChronicle('battle', 1); } break;
+      case 'greatwarBattle': if (data.win) { c.battle++; v55BumpChronicle('battle', 1); } break;
+      case 'tourneyFight': if (data.win) { c.battle++; v55BumpChronicle('battle', 1); } break;
+      case 'raidFinished': if (data.win) { c.battle++; v55BumpChronicle('battle', 1); } break;
+      case 'defendDone': if ((data.waves || 0) >= 1) c.defend++; break;
+      case 'raidEnded': if (data.win) c.defend++; break;
+      case 'buildingBuilt':
+        c.build++;
+        if (data.type === 'kavehforge') {
+          st.v55.derafsh = true;
+          addNotif('story', 'آهنگری کاوه ساخته شد', 'کورهٔ کاوه روشن شد؛ در پنل ساختمان «ذوب آهن» را بزن تا سنگ و چوب به آهن تبدیل شوند. درفش کاویانی نیز برافراشته شد.', 'anvil');
+          journal('آهنگری کاوه', 'کورهٔ کاوه روشن شد، راه آهن گشوده شد و درفش کاویانی برافراشته گشت.');
+        }
+        break;
+      case 'buildingUpgraded': c.build++; break;
+      case 'gathered': c.gather++; break;
+      case 'traded': c.trade++; break;
+      case 'orderFulfilled': c.trade++; break;
+      case 'researched':
+        c.research++;
+        if (data.id === 'architecture' && st.v55.archLvl < 1) st.v55.archLvl = 1;
+        break;
+      case 'prestige': st.v55.wounded = { spear: 0, archer: 0, knight: 0, dragonrider: 0, immortal: 0, ram: 0, catapult: 0 }; st.v55.healing = []; st.v55.siege = {}; break;
+      default: break;
+    }
   }
   // ------------------------------------------------------------------
   // 5. Renderer (v2): chunked terrain cache, biomes, day/night, weather, shadows, particles
@@ -6489,6 +7945,106 @@ input{font-family:inherit}
       _sp(g, 8, 104, 10, 22, '#2a1c1a'); _sp(g, 10, 92, 4, 12, '#c9a26a'); _sp(g, 14, 92, 8, 5, st ? (st.cos ? st.cos.color : '#ffd23f') : '#ffd23f');
       _sp(g, 9, 100, 4, 5, '#e8c49a'); _sp(g, 8, 104, 6, 6, '#d8493a');
       for (i = 0; i < 12; i++) { var ep = (t * 0.4 + i * 0.083) % 1; g.fillStyle = 'rgba(255,180,80,' + (1 - ep).toFixed(2) + ')'; g.fillRect(Math.round(hash2(i, 1, 9) * 60), Math.round(110 - ep * 60), 2, 2); }
+    } else if (id === 'heroes') {
+      // act 7 «عصر پهلوانان»: seven trials on the ridge, Rostam with his mace and Rakhsh
+      _sky(g, [[0, '#1a1236'], [0.22, '#3a2258'], [0.4, '#7a3a5e'], [0.52, '#c0624a'], [0.62, '#ee9a5a'], [0.72, '#ffd07a'], [1, '#ffe0a0']]);
+      _stars(g, t, 40, 40);
+      for (i = 6; i >= 1; i--) { g.fillStyle = 'rgba(255,200,120,' + (0.05 * i).toFixed(2) + ')'; g.beginPath(); g.arc(42, 66, 6 + i * 4, 0, 6.2832); g.fill(); }
+      g.fillStyle = '#fff0b0'; g.beginPath(); g.arc(42, 66, 7, 0, 6.2832); g.fill();
+      _hill(g, 80, 4, 0.06, 0.5, '#5a4a6e');
+      // seven trial pillars on the ridge (lit as the hero passes them)
+      for (i = 0; i < 7; i++) {
+        var px7 = 7 + i * 7.2, py7 = 84 - Math.round(Math.sin(i * 1.3) * 2);
+        _sp(g, px7, py7 - 12, 3, 12, '#2a2438');
+        _sp(g, px7 - 1, py7 - 14, 5, 3, '#3a3450');
+        var lit7 = (Math.sin(t * 2 + i * 0.8) > -0.2);
+        _sp(g, px7 + 0.5, py7 - 15, 2, 2, lit7 ? '#ffd23f' : '#8a7a4a');
+      }
+      _hill(g, 96, 5, 0.05, 2.0, '#3a2c48');
+      // Rostam silhouette with mace and helmet
+      var rx = 20, ry = 100, bob = Math.round(Math.sin(t * 1.6) * 0.6);
+      _sp(g, rx - 5, ry - 26 + bob, 11, 20, '#7a3a2a');       // cape
+      _sp(g, rx - 1, ry - 30 + bob, 7, 12, '#2a1c24');       // torso
+      _sp(g, rx, ry - 36 + bob, 5, 6, '#d9a878');            // face
+      _sp(g, rx - 1, ry - 39 + bob, 7, 4, '#c9a23a');        // helmet
+      _sp(g, rx + 1, ry - 43 + bob, 2, 4, '#e0523f');        // plume
+      _sp(g, rx - 2, ry - 18 + bob, 4, 12, '#2a1c24');       // leg L
+      _sp(g, rx + 3, ry - 18 + bob, 4, 12, '#2a1c24');       // leg R
+      // mace (gorz) held high
+      _sp(g, rx + 8, ry - 40 + bob, 2, 26, '#8a6a3a');
+      _sp(g, rx + 5, ry - 46 + bob, 8, 8, '#b9c4c0');
+      _sp(g, rx + 7, ry - 48 + bob, 4, 2, '#d5e0e8');
+      // Rakhsh: horse silhouette with golden mane, galloping in place
+      var hx = 34 + Math.sin(t * 0.7) * 1.2, hy = 108;
+      _sp(g, hx, hy - 14, 16, 8, '#6a2a1e');                 // body
+      _sp(g, hx + 12, hy - 22, 6, 9, '#6a2a1e');             // neck
+      _sp(g, hx + 15, hy - 25, 6, 5, '#6a2a1e');             // head
+      _sp(g, hx + 13, hy - 24, 2, 2, '#ffd23f');             // eye
+      _sp(g, hx + 17, hy - 27, 2, 3, '#c9a23a');             // ear
+      _sp(g, hx + 9, hy - 22, 3, 9, '#e8a23a');              // mane
+      _sp(g, hx + 2, hy - 22, 3, 9, '#e8a23a');              // tail
+      var gal = Math.sin(t * 6);
+      _sp(g, hx + 2, hy - 7, 3, 8, '#4e1e16'); _sp(g, hx + 12, hy - 7, 3, 8, '#4e1e16');
+      _sp(g, hx + 1 + (gal > 0 ? 1 : 0), hy - 4, 3, 5, '#4e1e16');
+      _sp(g, hx + 14 - (gal > 0 ? 1 : 0), hy - 4, 3, 5, '#4e1e16');
+      // dust
+      for (i = 0; i < 5; i++) { g.fillStyle = 'rgba(230,200,150,' + (0.25 * (1 - ((t * 0.8 + i * 0.2) % 1))).toFixed(2) + ')'; g.beginPath(); g.arc(hx - 2 - i * 3, hy - 2 - ((t * 2 + i) % 3), 2 + (i % 2), 0, 6.2832); g.fill(); }
+      _hill(g, 116, 2.5, 0.08, 0.8, '#16241e');
+      _sp(g, 0, 126, SCENE_W, 4, '#0c1512');
+      for (i = 0; i < 3; i++) _bird(g, ((t * 7 + i * 21) % 70) - 8, 26 + i * 7, '#1a1424', Math.sin(t * 6 + i) > 0);
+    } else if (id === 'kings') {
+      // act 8 «شاهان و امپراتوری‌ها»: Persepolis columns, the Derafsh Kaviani banner and the throne
+      _sky(g, [[0, '#060b20'], [0.28, '#101a42'], [0.5, '#2a2a62'], [0.66, '#6a3a6a'], [0.76, '#c0604a'], [0.86, '#f0a05a'], [1, '#2a1c28']]);
+      _stars(g, t, 70, 70);
+      g.fillStyle = '#fff0b8'; g.beginPath(); g.arc(12, 22, 6, 0, 6.2832); g.fill();
+      g.fillStyle = '#101a42'; g.beginPath(); g.arc(14.5, 20, 5, 0, 6.2832); g.fill();
+      _hill(g, 84, 3.5, 0.06, 1.3, '#3a2c50');
+      // Persepolis terrace
+      _sp(g, 2, 88, 56, 4, '#6a5a4a');
+      _sp(g, 4, 82, 52, 6, '#8a7a62');
+      // columns
+      for (i = 0; i < 6; i++) {
+        var cx = 7 + i * 8.6;
+        _sp(g, cx, 58, 5, 24, '#c9b48a');
+        _sp(g, cx + 3, 58, 2, 24, '#9a8664');
+        _sp(g, cx - 1, 55, 7, 3, '#e8d9a8');
+        _sp(g, cx - 1, 80, 7, 3, '#b9a478');
+        if (i % 2 === 0) { _sp(g, cx + 1, 60, 2, 2, '#ffd23f'); }
+      }
+      // golden roof beam with glow
+      _sp(g, 4, 50, 50, 5, '#c9a23a');
+      _sp(g, 4, 50, 50, 2, '#ffd76a');
+      for (i = 0; i < 8; i++) _sp(g, 7 + i * 6, 48, 3, 2, '#ffe08a');
+      // staircase
+      for (i = 0; i < 5; i++) _sp(g, 14 + i * 2, 92 + i * 3, 32 - i * 4, 3, i % 2 ? '#b9a478' : '#a08a62');
+      // throne + seated king silhouette on the left
+      _sp(g, 18, 104, 12, 3, '#8a6a3a');
+      _sp(g, 20, 98, 8, 6, '#2a1c34');
+      _sp(g, 21, 94, 6, 5, '#2a1c34');
+      _sp(g, 22, 90, 4, 4, '#e8c49a');
+      _sp(g, 21, 88, 6, 3, '#ffd23f');
+      _sp(g, 23, 86, 2, 2, '#e0523f');
+      // Derafsh Kaviani: tall pole with green/gold/red banner and star emblem, waving
+      var bx = 48, wave = Math.sin(t * 2.2) * 1.5;
+      _sp(g, bx, 30, 2, 76, '#e8d9a8');
+      _sp(g, bx - 1, 28, 4, 3, '#ffd23f');
+      for (i = 0; i < 4; i++) {
+        var off = Math.sin(t * 3 + i * 0.9) * wave;
+        _sp(g, bx + 2 + i * 2.2, 32 + off, 2.4, 22, i < 2 ? '#2f8a4a' : (i === 2 ? '#ffd23f' : '#c0392b'));
+      }
+      _sp(g, bx + 6, 38, 5, 5, '#ffd23f');
+      _sp(g, bx + 7.5, 39.5, 2, 2, '#fff0b8');
+      // torches
+      for (i = 0; i < 3; i++) {
+        var fx2 = 10 + i * 20, fy2 = 104;
+        _sp(g, fx2, fy2, 2, 12, '#6a4a2a');
+        var fl = 0.7 + 0.3 * Math.sin(t * 8 + i * 2);
+        _sp(g, fx2 - 1, fy2 - 4, 4, 4, '#ff8a2a'); _sp(g, fx2, fy2 - 6 - fl, 2, 3, '#ffd23f');
+      }
+      // foreground crowd / city lights
+      _hill(g, 116, 2, 0.07, 0.4, '#1c1626');
+      for (i = 0; i < 14; i++) { var lx = 3 + i * 4, ly = 119 + (i % 3); _sp(g, lx, ly, 2, 2, i % 3 === 0 ? '#ffd23f' : '#3a2c40'); }
+      _sp(g, 0, 127, SCENE_W, 3, '#0e0a14');
     } else {
       _sky(g, [[0, '#0a1226'], [1, '#1c2c4a']]);
       _stars(g, t, 40, 70);
@@ -6621,7 +8177,8 @@ input{font-family:inherit}
       ['اتحاد', myAlliance() ? myAlliance().name : 'بدون اتحاد'],
       ['عصر', fmt(st.prestige.eras || 0) + ' • میراث ' + fmt(st.prestige.legacy || 0)],
       ['دستاوردها', fmt(Object.keys(st.ach).length) + ' از ' + fmt(ACH.length)],
-      ['روزهای پیوسته', fmt(st.streak.count || 0)]
+      ['روزهای پیوسته', fmt(st.streak.count || 0)],
+      ['راه امپراتوری', (st.v55 && st.v55.path) ? (typeof v55PathName === 'function' ? v55PathName(st.v55.path) : st.v55.path) : 'در راه']
     ];
     for (var s = 0; s < stats.length; s++) {
       var yy2 = sy0 + s * 44;
@@ -6637,7 +8194,7 @@ input{font-family:inherit}
     g.fillStyle = '#ffd23f'; g.font = '900 22px Vazirmatn, Tahoma, sans-serif';
     g.fillText(st.prestige.eras >= 1 ? 'فرمانروای عصر ' + fmt(st.prestige.eras) : (st.victory ? 'فاتح نبرد سرنوشت' : (st.wonderBuilt ? 'سازنده بنای یادبود' : 'در راه ساختن امپراتوری')), W / 2, 838);
     g.fillStyle = '#c3d6bf'; g.font = '700 18px Vazirmatn, Tahoma, sans-serif';
-    g.fillText('پیکسل امپایر ۵٫۰ — مینی‌اپ تلگرام', W / 2, 860);
+    g.fillText('پیکسل امپایر ۵٫۵ — مینی‌اپ تلگرام', W / 2, 860);
     // decorative pixels
     for (var p = 0; p < 24; p++) {
       g.fillStyle = p % 2 ? '#3f7a55' : '#ffd23f';
@@ -7234,15 +8791,18 @@ input{font-family:inherit}
         setText('#hudSeason', clock.seasonName);
       }
     }
-    // refined goods row (only when the player owns some)
-    var gkey = Math.floor(st.goods.plank) + '|' + Math.floor(st.goods.brick) + '|' + Math.floor(st.goods.feast);
+    // refined goods / new resources row (only when the player owns some)
+    var gkey = Math.floor(st.goods.plank) + '|' + Math.floor(st.goods.brick) + '|' + Math.floor(st.goods.feast) + '|' + Math.floor(st.goods.silk) + '|' + Math.floor(st.goods.spice) + '|' + Math.floor(st.res.iron || 0) + '|' + Math.floor(st.res.crystal || 0) + '|' + Math.floor(st.goods.armor || 0) + '|' + Math.floor(st.goods.warhorse || 0) + '|' + Math.floor(st.goods.banner || 0) + '|' + Math.floor(st.goods.scroll || 0);
     if (_hudCache._goods !== gkey) {
       _hudCache._goods = gkey;
       var gr = $('#hudGoods');
       if (gr) {
-        var has = st.goods.plank + st.goods.brick + st.goods.feast > 0.5;
-        gr.classList.toggle('hidden', !has);
-        gr.innerHTML = '<span class="gchip">' + icImg('plank') + fmt(st.goods.plank) + '</span><span class="gchip">' + icImg('brick') + fmt(st.goods.brick) + '</span><span class="gchip">' + icImg('feast') + fmt(st.goods.feast) + '</span>';
+        var parts = [];
+        [['plank', st.goods.plank], ['brick', st.goods.brick], ['feast', st.goods.feast], ['silk', st.goods.silk], ['spice', st.goods.spice], ['iron', st.res.iron || 0], ['crystal', st.res.crystal || 0], ['armor', st.goods.armor || 0], ['warhorse', st.goods.warhorse || 0], ['banner', st.goods.banner || 0], ['scroll', st.goods.scroll || 0]].forEach(function (it) {
+          if (it[1] > 0.5) parts.push('<span class="gchip">' + icImg(it[0]) + fmt(it[1]) + '</span>');
+        });
+        gr.classList.toggle('hidden', parts.length === 0);
+        gr.innerHTML = parts.join('');
       }
     }
     // badges: streak available on gear, story notification on story button
@@ -7252,6 +8812,7 @@ input{font-family:inherit}
     if (sb) sb.classList.toggle('hot', storyReady());
     if (typeof v3UpdateHUD === 'function') v3UpdateHUD();
     if (typeof v4UpdateHUD === 'function') v4UpdateHUD();
+    if (typeof v55UpdateHUD === 'function') v55UpdateHUD();
   }
   function storyReady() {
     var ss = storyState();
@@ -7323,6 +8884,16 @@ input{font-family:inherit}
     if (d.armyCap) parts.push('سقف سپاه +' + fmt(d.armyCap * lvl));
     if (d.army) parts.push('قدرت سپاه +' + fmt(Math.round(d.army * lvl * 100)) + '٪');
     if (d.trade) parts.push('تجارت +' + fmt(Math.round(d.trade * lvl * 100)) + '٪');
+    if (d.army) parts.push('قدرت سپاه +' + fmt(Math.round(d.army * lvl * 100)) + '٪');
+    if (d.heroCap) parts.push('ظرفیت قهرمان +' + fmt(d.heroCap * lvl));
+    if (d.banner) parts.push('مورال +' + fmt(Math.round(d.banner * lvl * 100)) + '٪');
+    if (d.trainSpeed) parts.push('سرعت آموزش +' + fmt(Math.round(d.trainSpeed * lvl * 100)) + '٪');
+    if (d.heal) parts.push('درمان با ۵۰٪ هزینه و زمان');
+    if (d.storage && typeof v55StorageCap === 'function') parts.push('سقف انبار +' + fmt(v55StorageCap(lvl)));
+    if (d.mine) parts.push(RES_NAMES[d.mine] + ' ' + fmt1(0.5 * Math.pow(1.25, lvl - 1)) + ' در ثانیه');
+    if (d.wall) parts.push('دفاع ضربی +' + fmt1((Math.pow(1 + d.wall, lvl) - 1) * 100) + '٪');
+    if (d.wonder2) parts.push(d.wonder2 === 'gold' ? 'درآمد طلا +۱۰٪' : 'سرعت ساخت +۱۵٪');
+    if (d.v55 && d.baseTime && typeof v55TimeAt === 'function') parts.push('زمان ساخت: ' + fmtTime(v55TimeAt(d.baseTime, lvl) / v55BuildSpeed()));
     return parts.join(' • ');
   }
 
@@ -7429,11 +9000,20 @@ input{font-family:inherit}
       html += '</div>';
       if (!dp.allied) html += '<button class="btn small ghost' + (dp.rel < 65 || !st.tech.diplomacy ? ' poor' : '') + '" data-act="ally" data-ai="' + ai + '">' + icImg('flag') + ' پیمان اتحاد (رابطه ۶۵ + پژوهش دیپلماسی)</button>';
       else html += '<div class="note"> با این همسایه پیمان اتحاد داری: خراج روزانه + شادی بیشتر.</div>';
+      // v5.5: attack mode chooser
+      if (st.v55) {
+        html += '<div class="sec-title" style="margin:2px 2px 0">' + icImg('sword') + ' حالت حمله</div><div class="rowbtns">';
+        for (var mi = 0; mi < V55_ATTACK_MODES.length; mi++) {
+          var mm = V55_ATTACK_MODES[mi];
+          html += '<button class="btn small' + (st.v55.attackMode === mm.id ? ' primary' : ' ghost') + '" data-act="v55mode" data-mode="' + mm.id + '">' + icImg(mm.icon) + ' ' + mm.name + ' • ' + fmt(mm.food) + ' غذا</button>';
+        }
+        html += '</div><div class="sub">' + v55AttackMode(st.v55.attackMode).desc + '</div>';
+      }
       // v3: war & conquest actions
       var wr = v3AtWar(ai);
       if (wr) {
         html += '<div class="note"><b>در جنگ با ' + esc(a.name) + '</b> — امتیاز جنگ: ' + fmt(wr.score) + ' • پیروزی: ' + fmt(wr.wins) + ' • شکست: ' + fmt(wr.losses) + '</div>';
-        html += '<button class="btn primary' + (armyCount() < 1 || st.res.food < 20 ? ' poor' : '') + '" data-act="v3march" data-ai="' + ai + '" data-plot="' + i + '">' + icImg('sword') + ' لشکرکشی به این زمین (دفاع تخمینی ' + fmt(aiDefense(ai, i)) + ')</button>';
+        html += '<button class="btn primary' + (armyCount() < 1 || st.res.food < v55AttackFood(st.v55.attackMode) ? ' poor' : '') + '" data-act="v3march" data-ai="' + ai + '" data-plot="' + i + '">' + icImg('sword') + ' لشکرکشی به این زمین — ' + v55ModeName(st.v55.attackMode) + ' (دفاع تخمینی ' + fmt(aiDefense(ai, i)) + ')</button>';
         if (wr.score >= 100 || wr.wins >= 2) html += '<button class="btn" data-act="v3peace" data-ai="' + ai + '">' + icImg('flag') + ' پیمان صلح و دریافت غرامت</button>';
         else html += '<div class="sub" style="text-align:center">برای صلح: امتیاز جنگ ۱۰۰ یا ۲ پیروزی (' + fmt(wr.score) + '/۱۰۰)</div>';
       } else {
@@ -7483,6 +9063,38 @@ input{font-family:inherit}
         html += '<button class="btn' + (st.res[rf.from] < rf.need ? ' poor' : '') + '" data-act="refine" data-kind="' + bd.refine + '">' + icImg(rf.from) + ' ' + fmt(rf.need) + ' ' + RES_NAMES[rf.from] + ' ← ' + icImg(bd.refine) + ' ' + fmt(rf.give) + ' ' + RES_NAMES[bd.refine] + '</button>';
         html += '<div class="sub">' + (bd.refine === 'plank' ? 'تخته برای کتابخانه، بندر و بنای یادبود لازم است.' : bd.refine === 'brick' ? 'آجر برای کتابخانه، آهنگری، پژوهشها و بنای یادبود لازم است.' : 'ضیافت برای بنای یادبود و هدیه به مردم (شادی) به کار میآید.') + '</div>';
       }
+      if (bd.forge && typeof v55ForgeInfo === 'function') {
+        var fi = v55ForgeInfo(i);
+        if (fi) {
+          html += '<div class="sec-title" style="margin:2px 2px 0">' + icImg('anvil') + ' کورهٔ آهن — ذوب سنگ و چوب به آهن</div>';
+          html += '<div class="sub">هر ذوب: ' + fmt(fi.cost.stone) + ' سنگ + ' + fmt(fi.cost.wood) + ' چوب ← ' + icImg('iron') + ' ' + fmt(fi.give) + ' آهن • زمان کوره: ' + fmtTime(fi.dur) + '</div>';
+          if (fi.rem > 0) html += '<button class="btn poor" disabled>' + icImg('hourglass') + ' کوره در حال ذوب — آماده تا ' + fmtTime(fi.rem) + '</button>';
+          else html += '<button class="btn primary' + (canAfford(fi.cost) ? '' : ' poor') + '" data-act="v55forge" data-plot="' + i + '">' + icImg('anvil') + ' ذوب آهن (+' + fmt(fi.give) + ') ' + costRow(fi.cost).replace('class="costrow"', 'class="costrow inline"') + '</button>';
+        }
+      }
+      if (typeof V55_REFINE !== 'undefined') {
+        for (var ri = 0; ri < V55_REFINE_ORDER.length; ri++) {
+          var rk = V55_REFINE_ORDER[ri], rr = V55_REFINE[rk];
+          if (rr.at.indexOf(b.t) < 0) continue;
+          html += '<div class="sec-title" style="margin:2px 2px 0">' + icImg(rk) + ' ساخت ' + esc(rr.name) + '</div>';
+          html += '<button class="btn' + (canAfford(rr.cost) ? '' : ' poor') + '" data-act="v55refine" data-plot="' + i + '" data-kind="' + rk + '">' + costRow(rr.cost).replace('class="costrow"', 'class="costrow inline"') + ' ← ' + icImg(rk) + ' ' + fmt(rr.give) + ' ' + esc(rr.name) + '</button>';
+        }
+      }
+      if (b.t === 'commanderpalace' && st.v55) {
+        html += '<div class="sec-title" style="margin:2px 2px 0">' + icImg('crown') + ' قهرمان دوم (کاخ فرمانده)</div>';
+        var ownedH = HEROES.filter(function (h) { return st.heroes.owned[h.id]; });
+        if (!ownedH.length) html += '<div class="sub">هنوز قهرمانی نداری؛ از «قهرمانان» قهرمان بگیر.</div>';
+        else {
+          html += '<div class="rowbtns">';
+          for (var hi2 = 0; hi2 < ownedH.length; hi2++) {
+            var hh = ownedH[hi2];
+            html += '<button class="btn small' + (st.v55.hero2 === hh.id ? ' primary' : ' ghost') + '" data-act="v55hero2" data-id="' + hh.id + '">' + esc(hh.name) + (st.v55.hero2 === hh.id ? ' ✓' : '') + '</button>';
+          }
+          html += '</div>';
+          if (st.v55.hero2) html += '<button class="btn ghost small" data-act="v55hero2" data-id="">برداشتن قهرمان دوم</button>';
+          html += '<div class="sub">قهرمان دوم هم‌زمان با قهرمان فعال به بونوس‌ها اضافه می‌شود (ظرفیت قهرمان: ' + fmt(v55HeroCap()) + ').</div>';
+        }
+      }
       if (bd.trade) {
         function trendArrow(r) {
           var now = v3PriceMult(r), prev = 0.75 + 0.5 * hash2(Math.floor(Date.now() / 180000) - 1, ALL_KEYS.indexOf(r) * 7 + 3, 4242);
@@ -7498,10 +9110,10 @@ input{font-family:inherit}
         });
         html += '</div>';
         html += '<div class="rowbtns">';
-        ['plank', 'brick', 'feast', 'silk', 'spice'].forEach(function (r) {
-          var lot = r === 'feast' ? FEAST_LOT : GOODS_LOT;
+        ['plank', 'brick', 'feast', 'silk', 'spice', 'armor', 'warhorse', 'banner', 'scroll', 'iron', 'crystal'].forEach(function (r) {
+          var lot = (typeof v55TradeLot === 'function' && v55TradeLot(r)) ? v55TradeLot(r) : (r === 'feast' ? FEAST_LOT : GOODS_LOT);
           var gain2 = v3SellPrice(r, lot);
-          html += '<button class="btn small' + (st.goods[r] < lot ? ' poor' : '') + '" data-act="sell" data-res="' + r + '">' + icImg(r) + ' فروش ' + fmt(lot) + ' ← +' + fmt(gain2) + ' ' + icImg('gold') + '</button>';
+          html += '<button class="btn small' + (have(r) < lot ? ' poor' : '') + '" data-act="sell" data-res="' + r + '">' + icImg(r) + ' فروش ' + fmt(lot) + ' ← +' + fmt(gain2) + ' ' + icImg('gold') + '</button>';
         });
         html += '</div>';
         html += '<div class="tags"><span class="tag">' + icImg('wood') + ' ' + trendArrow('wood') + '</span><span class="tag">' + icImg('stone') + ' ' + trendArrow('stone') + '</span><span class="tag">' + icImg('food') + ' ' + trendArrow('food') + '</span>' + (liveEvent().id === 'famine' ? '<span class="tag bad">قحطی: فروش غذا ۲ برابر</span>' : '') + (liveEvent().id === 'golden' ? '<span class="tag gold">کاروان طلایی فعال</span>' : '') + '</div>';
@@ -7603,8 +9215,9 @@ input{font-family:inherit}
     h += '<div class="qdesc">' + esc(q.desc) + '</div>';
     h += '<div class="qbar"><i style="width:' + (ss.briefed ? pct : 0) + '%"></i></div>';
     h += '<div class="qfoot"><div><div class="sub">پیشرفت: ' + fmt(ss.cur) + ' از ' + fmt(q.target) + '</div>' + rewardRow(q.reward) + '</div>';
-    if (!ss.briefed) h += '<button class="btn primary small" data-act="storybrief">' + icImg('quest') + ' گفتوگو و شروع</button>';
+    if (!ss.briefed) h += '<button class="btn primary small" data-act="storybrief">' + icImg('quest') + ' گفت‌وگو و شروع</button>';
     else if (q.final && !st.story.flags.finalWon) h += '<button class="btn primary small" data-act="finalbattle">' + icImg('sword') + ' آغاز نبرد سرنوشت</button>';
+    else if (q.special && !ss.done) h += '<button class="btn primary small" data-act="' + q.special.act + '">' + icImg(q.special.icon || 'star') + ' ' + esc(q.special.label) + '</button>';
     else if (ss.done) h += '<button class="btn primary small" data-act="storyclaim">دریافت جایزه</button>';
     else h += '<span class="sub">در حال انجام…</span>';
     h += '</div></div>';
@@ -7792,6 +9405,7 @@ input{font-family:inherit}
     var adv = advanceStory();
     if (adv.ended) {
       closeModal();
+      if (prevAct >= 6 && typeof v55EndingFlow === 'function') { v55EndingFlow(); return; }
       showSlides(4, function () { questsModal('story'); }, { act: 4, scene: 'dragon', title: 'اژدهای کهن از پای درآمد!', texts: ['سپاه تو در نبرد نهایی پیروز شد و اژدهای کهن بر خاک افتاد. دود از آسمان رفت و دهکده‌ها دوباره نفس کشیدند.', 'نام تو اکنون در کنار افسانه‌هاست: اژدهاکش، فرمانروای سرزمین‌های آزاد. اما امپراتوری هنوز راه درازی برای جاودانگی دارد؛ بنای یادبود را برپا کن و عصرهای تازه را آغاز کن.'] });
       return;
     }
@@ -7833,10 +9447,12 @@ input{font-family:inherit}
         var cls = pr.done >= pr.total ? ' done' : ((st.story.idx < STORY.length && STORY[st.story.idx].act === a && st.story.started) ? ' on' : '');
         h += '<div class="actcard' + cls + '"><div class="an">' + fmt(a + 1) + '</div><div style="flex:1;min-width:0"><div class="at">' + esc(ACTS[a].title) + ' <span class="sub">(' + fmt(pr.done) + ' از ' + fmt(pr.total) + ')</span></div><div class="ad">' + esc(ACTS[a].subtitle) + '</div></div>' + (pr.done >= pr.total ? icImg('check') : '') + '</div>';
       }
-      h += '<div class="sec-title">' + icImg('people') + ' شخصیتها</div>';
-      ['piran', 'shadow', 'arash', 'kourosh', 'atousa', 'daryoush', 'babak', 'sourna'].forEach(function (k) {
+      if (st.story.done) h += '<button class="btn primary" style="margin-top:8px" data-act="v55hall">' + icImg('crown') + ' تالار افسانه‌ها</button>';
+      h += '<div class="sec-title">' + icImg('people') + ' شخصیت‌ها</div>';
+      ['piran', 'shadow', 'arash', 'kourosh', 'atousa', 'daryoush', 'babak', 'sourna', 'rostam', 'rakhsh', 'siyavash', 'kaveh', 'yazdgerd'].forEach(function (k) {
         var ch = CHARS[k];
-        h += '<div class="dlg ' + (ch.side || '') + '" style="margin-top:6px">' + avatarCanvasHtml(ch.av) + '<div style="flex:1"><div class="who">' + esc(ch.name) + '</div><div class="sub">' + (k === 'piran' ? 'مشاور و دانای کوهستان؛ راهنمای تو در همه پردهها.' : k === 'shadow' ? 'فرمانروای سرزمینهای تاریک؛ دشمن نهایی.' : AI_DEFS.filter(function (x) { return x.av === k; }).map(function (x) { return x.title + ' — ' + x.name; })[0] + '؛ همسایه قلمرو تو.') + '</div></div></div>';
+        var desc = k === 'piran' ? 'مشاور و دانای کوهستان؛ راهنمای تو در همه پرده‌ها.' : k === 'shadow' ? 'فرمانروای سرزمین‌های تاریک؛ دشمن نهایی.' : (k === 'rostam' ? 'پهلوان جهان؛ راهنمای پرده هفتم و قهرمان هفت‌خوان.' : (k === 'rakhsh' ? 'اسب تیزپای رستم؛ جایزهٔ پرده هفتم.' : (k === 'siyavash' ? 'شاهزادهٔ آتش؛ آزمون اخلاقی پرده هفتم.' : (k === 'kaveh' ? 'آهنگر خشمگین؛ آهنگری کاوه و درفش کاویانی.' : (k === 'yazdgerd' ? 'آخرین شاه؛ راهنمای تالار افسانه‌ها.' : AI_DEFS.filter(function (x) { return x.av === k; }).map(function (x) { return x.title + ' — ' + x.name; })[0] + '؛ همسایه قلمرو تو.')))));
+        h += '<div class="dlg ' + (ch.side || '') + '" style="margin-top:6px">' + avatarCanvasHtml(ch.av) + '<div style="flex:1"><div class="who">' + esc(ch.name) + '</div><div class="sub">' + desc + '</div></div></div>';
       });
     } else if (tab === 'log') {
       if (!st.story.journal.length) h += '<p class="sub">هنوز واقعهای ثبت نشده است. با شروع داستان، تصمیمها و رویدادها اینجا ثبت میشوند.</p>';
@@ -7875,6 +9491,7 @@ input{font-family:inherit}
       h += '<div class="note">قدرت سپاه: <b>' + fmt(Math.floor(armyPower())) + '</b> • قدرت دفاعی: <b>' + fmt(Math.floor(defensePower())) + '</b> • قدرت نبرد: <b>' + fmt(Math.floor(warPower())) + '</b><br>سربازان: <b>' + fmt(armyCount()) + '</b> از سقف <b>' + fmt(unitCap()) + '</b> (با ارتقای سربازخانه بیشتر میشود)</div>';
       h += '<div class="kv"><span>' + icImg('sword') + ' سایهشاه (نبرد نهایی)</span><b>' + fmt(Math.floor(warPower())) + ' / ' + fmt(BOSS_POWER) + '</b></div><div class="meter ' + (warPower() >= BOSS_POWER ? '' : 'bad') + '"><i style="width:' + Math.min(100, warPower() / BOSS_POWER * 100).toFixed(1) + '%"></i></div>';
       if (bldLvl('barracks') < 1) h += '<div class="note" style="margin-top:8px">برای آموزش سرباز ابتدا یک سربازخانه بساز.</div>';
+      if (bldLvl('kavehforge') > 0) h += '<div class="note" style="margin-top:8px">' + icImg('anvil') + ' آهنگری کاوه سطح ' + fmt(bldLvl('kavehforge')) + ': هزینهٔ آموزش سپاه ' + fmt(Math.round((1 - 1 / (1 + 0.12 * bldLvl('kavehforge'))) * 100)) + '٪ کمتر است.</div>';
       for (var u = 0; u < UNIT_ORDER.length; u++) {
         var uid = UNIT_ORDER[u], un = UNITS[uid];
         var locked = un.req && ((un.req.tech && !st.tech[un.req.tech]) || (un.req.smithy && buildCount('smithy') < 1));
@@ -7910,6 +9527,12 @@ input{font-family:inherit}
         if (!done) {
           h += '<div class="tf">' + costRow(t.cost) + (reqOk ? '<button class="btn small' + (canAfford(t.cost) ? ' primary' : ' poor') + '" data-act="research" data-id="' + tid + '">پژوهش</button>' : '<span class="tag bad">' + icImg('lock') + ' کتابخانه سطح ' + fmt(t.req.library) + '</span>') + '</div>';
         }
+        h += '</div>';
+      }
+      if (st.tech.architecture && st.v55) {
+        var al = st.v55.archLvl | 0;
+        h += '<div class="tcard done"><div class="tt">' + icImg('tower') + ' معماری — سرعت ساخت پله‌ای <span class="tag gold" style="margin-right:auto">سطح ' + fmt(al) + ' از ۵</span></div><div class="td">سرعت ساخت فعلی: +' + fmt(Math.round((v55BuildSpeed() - 1) * 100)) + '٪ (پله‌ها: +۱٪، +۳٪، +۶٪، +۱۰٪، +۱۵٪). روی زمان ذوب کوره، درمان بیمارستان و زمان نمایشی ساخت اثر دارد.</div>';
+        if (al < 5) { var ac = v55ArchCost(); h += '<div class="tf">' + costRow(ac) + '<button class="btn small' + (canAfford(ac) ? ' primary' : ' poor') + '" data-act="v55archup">ارتقا به سطح ' + fmt(al + 1) + '</button></div>'; }
         h += '</div>';
       }
     } else {
@@ -7975,18 +9598,19 @@ input{font-family:inherit}
     h += '<button class="btn primary" style="margin-top:8px" data-act="streak">' + icImg('gift') + ' جایزه روزانه' + (si.canClaim ? ' (آماده دریافت — روز ' + fmt(si.nextDay) + ')' : ' (امروز دریافت شد)') + '</button>';
     h += '<div class="btnrow" style="margin-top:8px"><button class="btn small" data-act="ach">' + icImg('trophy') + ' دستاوردها</button><button class="btn small" data-act="cosmetics">' + icImg('flag') + ' ظاهر و کارت</button></div>';
     h += '<div class="btnrow" style="margin-top:8px"><button class="btn small" data-act="v4net">' + icImg('people') + ' دنیای آنلاین</button><button class="btn small" data-act="v4dragon">' + icImg('flame') + ' اژدهای کهن</button></div>';
+    h += '<div class="btnrow" style="margin-top:8px"><button class="btn small" data-act="v55hub">' + icImg('tower') + ' امپراتوری ۵٫۵</button><button class="btn small" data-act="whatsnew55">' + icImg('star') + ' تازه‌های نسخه ۵٫۵</button></div>';
     h += '<div class=\"btnrow\" style=\"margin-top:8px\"><button class=\"btn small\" data-act=\"v5hub\">' + icImg('sword') + ' تالار جنگ بزرگ</button><button class=\"btn small\" data-act=\"v5econ\">' + icImg('gold') + ' اقتصاد و کاروان</button></div>';
     h += '<div class="btnrow" style="margin-top:8px"><button class="btn small ghost" data-act="howto">' + icImg('quest') + ' راهنمای بازی</button><button class="btn small ghost" data-act="soundtoggle">' + icImg(st.settings.sound ? 'sound' : 'mute') + (st.settings.sound ? ' صدا: روشن' : ' صدا: خاموش') + '</button></div>';
     h += '<button class="btn small ghost" style="margin-top:8px" data-act="whatsnew">' + icImg('star') + ' تازههای نسخه ۲</button>';
     h += '<button class="btn small ghost" style="margin-top:8px" data-act="reset">بازنشانی بازی (شروع از نو)</button>';
-    h += '<div class="sub" style="margin-top:10px">پیشرفت به صورت خودکار در همین دستگاه ذخیره میشود (کلید v2 با پشتیبان v1) و نقشه با بذر ثابت برای همه یکسان است. نسخه ' + APP_VERSION + '</div>';
+    h += '<div class="sub" style="margin-top:10px">پیشرفت به صورت خودکار در همین دستگاه ذخیره میشود (کلید v5_5 با پشتیبان v5) و نقشه با بذر ثابت برای همه یکسان است. نسخه ' + APP_VERSION + '</div>';
     h += '<button class="btn ghost" style="margin-top:10px" data-act="closemodal">بستن</button>';
     openModal(h, 'menu');
   }
 
   function confirmResetModal() {
     var h = modalHead('بازنشانی بازی', 'gear');
-    h += '<p>مطمئنی میخواهی از نو شروع کنی؟ امپراتوری، ساختمانها، منابع، داستان، پژوهشها و دستاوردهایت پاک میشود و قابل بازگشت نیست. (پشتیبان ذخیره نسخه ۱ هم پاک خواهد شد)</p>';
+    h += '<p>مطمئنی میخواهی از نو شروع کنی؟ امپراتوری، ساختمانها، منابع، داستان، پژوهشها و دستاوردهایت پاک میشود و قابل بازگشت نیست. (همهٔ کلیدهای ذخیره و پشتیبان‌های v5_5، v5، v4، v3، v2 و v1 پاک خواهند شد)</p>';
     h += '<div class="btnrow" style="margin-top:10px"><button class="btn danger" data-act="resetconfirm">بله، از نو شروع کن</button><button class="btn ghost" data-act="closemodal">انصراف</button></div>';
     openModal(h, 'confirm');
   }
@@ -8110,7 +9734,7 @@ input{font-family:inherit}
 
   // ---- tutorial ----
   var TUTORIAL = [
-    { icon: 'crown', title: 'به پیکسل امپایر ۵ خوش آمدی!', text: 'هدف تو این است که با خرید زمین، ساخت ساختمان، جنگ و دیپلماسی، امپراتوری‌ات را بزرگ‌تر و قدرتمندتر از ۱۲ رقیب کنی و در نبرد با اژدهای کهن افسانه شوی. همه روی یک نقشه بزرگ ۱۲۸×۱۲۸ بازی می‌کنند؛ اگر سرور آنلاین فعال باشد، بازیکنان واقعی را هم کنار خودت می‌بینی.' },
+    { icon: 'crown', title: 'به پیکسل امپایر ۵٫۵ خوش آمدی!', text: 'هدف تو این است که با خرید زمین، ساخت ساختمان، جنگ و دیپلماسی، امپراتوری‌ات را بزرگ‌تر و قدرتمندتر از ۱۲ رقیب کنی و در نبرد با اژدهای کهن و سپس عصر پهلوانان و شاهان افسانه شوی. همه روی یک نقشه بزرگ ۱۲۸×۱۲۸ بازی می‌کنند؛ اگر سرور آنلاین فعال باشد، بازیکنان واقعی را هم کنار خودت می‌بینی.' },
     { icon: 'land', title: 'زمین بخر و قلمروت را گسترش بده', text: 'روی هر زمین آزاد که کنار قلمروت باشد بزن و با سکه آن را بخر. هر چه زمین بیشتری بخری، قیمت زمین بعدی کمی بیشتر میشود. جنگل، معدن و کشتزار با خرید هدیه هم میدهند!' },
     { icon: 'home', title: 'بساز، ارتقا بده و جمع کن', text: 'روی زمینهای خودت بزن و ساختمان بساز: چوببری، معدن، مزرعه، خانه، بازار، سربازخانه، دیوار و برج. ساختمانها خودشان منابع تولید میکنند. از جنگلهای آزاد هم میتوانی چوب جمع کنی.' },
     { icon: 'book', title: 'داستان چهار پردهای', text: 'با دکمه کتاب در کنار صفحه، داستان امپراتوریات را شروع کن: ظهور امپراتوری، راه ابریشم، طاعون و قحطی و نبرد سرنوشت. با استاد پیران و همسایهها گفتوگو کن، تصمیم بگیر و جایزه بگیر. نوار پایین صفحه همیشه مأموریت فعلی را نشان میدهد.' },
@@ -8121,6 +9745,7 @@ input{font-family:inherit}
     { icon: 'crown', title: 'قهرمانان، یادگارها و عصر جدید', text: 'از دکمه تاج، فرماندهان افسانه‌ای (رستم، آرش، فریدون و...) را استخدام کن و یکی را فعال کن تا مزیتش به سپاه و اقتصاد اضافه شود. یادگارها را جمع کن، پوسته ساختمان‌ها و عنوان‌ها را عوض کن و فرمان‌های سه شاخه اقتصاد/سپاه/حکمرانی را بخر. در سطح ۱۲ می‌توانی «عصر جدید» را آغاز کنی: امپراتوری از نو ساخته می‌شود اما مزیت دائمی و نشان عصر می‌گیری.' },
     { icon: 'sword', title: 'جنگ، فتح و اتحادها', text: 'از دکمه شمشیر وارد اتاق جنگ شو: به همسایه‌ها اعلام جنگ کن، سپاهت را روی نقشه به سمت زمین‌های رقیب به حرکت دربیاور و با شکست مدافع، زمین را تصرف کن. امتیاز جنگ را به ۱۰۰ برسان تا پیمان صلح و غرامت بگیری. در «دفاع از امپراتوری» ۵ موج حمله را با انتخاب تاکتیک درست دفع کن. از دکمه پرچم به اتحادها بپیوند تا مزیت اتحاد، هدف مشترک و جنگ اتحادها را ببینی.' },
     { icon: 'star', title: 'فصل، رویداد هفته و چرخ شانس', text: 'از دکمه ستاره، «فصل» را باز کن: با بازی کردن تجربه فصل جمع کن و جایزه‌های ۳۰ سطح را بگیر (گذر ویژه با سکه). هر هفته یک رویداد جهانی با مأموریت محدود و جایزه دارد، تقویم ۳۰ روزه هر روز جایزه می‌دهد و چرخ شانس روزانه را بچرخان. زنگ بالای صفحه مرکز اعلان‌هاست و دکمه نقشه، نمای کلی جهان و سهم قلمروت را نشان می‌دهد.' }  ];
+  TUTORIAL.push({ icon: 'crown', title: 'عصر پهلوانان و شاهان (نسخه ۵٫۵)', text: 'با پایان پرده ششم، پرده هفتم «عصر پهلوانان» باز می‌شود: از دکمه تاج کنار صفحه «امپراتوری ۵٫۵» را باز کن و هفت‌خوان رستم را کامل کن (نبرد، ساخت، کاوش، تجارت، پژوهش، دفاع و دیو سپید). سپس رخش را زین کن، آزمون آتش سیاوش را بگذران و در پرده هشتم با کاوهٔ آهنگر، آهنگری کاوه، آهن و کریستال، درفش کاویانی، سه راه جنگ/تجارت/فرهنگ و شگفتی‌های بزرگ (تخت جمشید و پل صراط) سرنوشت امپراتوری را رقم بزن.' });
   function showTutorial(step) {
     tutStep = clamp(step, 0, TUTORIAL.length - 1);
     var s = TUTORIAL[tutStep];
@@ -8157,18 +9782,18 @@ input{font-family:inherit}
     var hasSave = hasProgress();
     var si = streakInfo();
     el.innerHTML =
-      '<div class="tbadge">' + icImg('sword') + ' نسخه ۵٫۰ • عصر جنگ‌های بزرگ</div>' +
+      '<div class="tbadge">' + icImg('sword') + ' نسخه ۵٫۵ • عصر پهلوانان و شاهان</div>' +
      '<div class="tgreet">' + (identity.guest ? 'حالت مهمان — بدون تلگرام هم بازی کن' : 'خوش آمدی، ' + esc(identity.name) + ' ') + '</div>' +
      '<div class="hero">' +
-       '<div class="logo">پیکسل <span>امپایر</span> <small>۵</small></div>' +
-        '<div class="tagline">در عصر جنگ‌های بزرگ، در جبهه‌های هفتگی بجنگ، به لیگ‌های رقابتی صعود کن، تورنمنت ببر و با اتحادت رِیدهای گروهی را فتح کن!</div>' +
-        '<div class="chips"><span class="chip">' + icImg('sword') + ' جنگ بزرگ هفتگی</span><span class="chip">' + icImg('shield') + ' لیگ‌های رقابتی</span><span class="chip">' + icImg('trophy') + ' تورنمنت</span><span class="chip">' + icImg('power') + ' رِید گروهی</span><span class="chip">' + icImg('gold') + ' ابریشم و ادویه</span></div>' +
+       '<div class="logo">پیکسل <span>امپایر</span> <small>۵٫۵</small></div>' +
+        '<div class="tagline">در عصر پهلوانان و شاهان، هفت‌خوان رستم را بگذران، رخش را زین کن، آهنگری کاوه را برپا کن، راهت را برگزین و با شگفتی‌های بزرگ امپراتوری‌ات را جاودان کن!</div>' +
+        '<div class="chips"><span class="chip">' + icImg('sword') + ' هفت‌خوان رستم</span><span class="chip">' + icImg('warhorse') + ' رخش</span><span class="chip">' + icImg('anvil') + ' آهن و کریستال</span><span class="chip">' + icImg('crown') + ' سه راه شاهان</span><span class="chip">' + icImg('book') + ' کرونیکل جهان</span></div>' +
        '<div class="title-actions">' +
          '<button class="btn primary" data-act="start" style="padding:14px;font-size:15px">' + (hasSave ? 'ادامه امپراتوری' : 'شروع ساخت امپراتوری') + '</button>' +
           (si.canClaim ? '<button class="btn" data-act="streak">' + icImg('gift') + ' جایزه روزانه — روز ' + fmt(si.nextDay) + '</button>' : '') +
          '<div class="btnrow"><button class="btn ghost small" data-act="howto">راهنمای بازی</button>' + (hasSave ? '<button class="btn ghost small" data-act="reset">شروع دوباره</button>' : '') + '</div>' +
        '</div>' +
-        '<div class="ver">نسخه ۵٫۰ • آفلاین کامل، آنلاین با سرور اختیاری • همه تصاویر و صداها در مرورگر ساخته می‌شوند</div>' +
+        '<div class="ver">نسخه ۵٫۵ • آفلاین کامل، آنلاین با سرور اختیاری • همه تصاویر و صداها در مرورگر ساخته می‌شوند</div>' +
      '</div>';
     el.classList.remove('hidden');
   }
@@ -8192,6 +9817,7 @@ input{font-family:inherit}
     if (!st.seenV3) { v3WhatsNewModal(); return; }
     if (!st.v4.seenV4) { v4WhatsNewModal(); return; }
     if (!st.v5.seenV5) { v5WhatsNewModal(); return; }
+    if (st.v55 && !st.v55.seenV55) { v55WhatsNewModal(); return; }
     if (streakInfo().canClaim) { streakModal(); return; }
     // returning players (including migrated v1 empires) are taken straight into the story
     if (!firstRun && !st.story.started && !st.story.done) { openStoryFlow(); return; }
@@ -8219,7 +9845,7 @@ input{font-family:inherit}
     if (migrationInfo && !migrationInfo.shown) {
       migrationInfo.shown = true;
       var _mf = migrationInfo.from;
-      toast(_mf === 4 ? 'امپراتوری نسخه ۴ با موفقیت به نسخه ۵ منتقل شد؛ همه منابع، زمین‌ها، ساختمان‌ها، اژدها و پیشرفت‌هایت حفظ شده‌اند.' : (_mf === 3 ? 'امپراتوری نسخه ۳ با موفقیت به نسخه ۵ منتقل شد؛ همه منابع، زمین‌ها، ساختمان‌ها و پیشرفت‌هایت حفظ شده‌اند.' : (_mf === 2 ? 'امپراتوری نسخه ۲ با موفقیت به نسخه ۵ منتقل شد؛ همه منابع، زمین‌ها و ساختمان‌هایت حفظ شده‌اند.' : 'امپراتوری نسخه ۱ با موفقیت به نسخه ۵ منتقل شد؛ همه منابع، زمین‌ها و ساختمان‌هایت حفظ شده‌اند.')), 'ok');
+      toast(_mf === 5 ? 'امپراتوری نسخه ۵ با موفقیت به نسخه ۵٫۵ منتقل شد؛ همه منابع، زمین‌ها، ساختمان‌ها، داستان و پیشرفت‌هایت حفظ شده‌اند.' : (_mf === 4 ? 'امپراتوری نسخه ۴ با موفقیت به نسخه ۵٫۵ منتقل شد؛ همه منابع، زمین‌ها، ساختمان‌ها، اژدها و پیشرفت‌هایت حفظ شده‌اند.' : (_mf === 3 ? 'امپراتوری نسخه ۳ با موفقیت به نسخه ۵٫۵ منتقل شد؛ همه منابع، زمین‌ها، ساختمان‌ها و پیشرفت‌هایت حفظ شده‌اند.' : (_mf === 2 ? 'امپراتوری نسخه ۲ با موفقیت به نسخه ۵٫۵ منتقل شد؛ همه منابع، زمین‌ها و ساختمان‌هایت حفظ شده‌اند.' : 'امپراتوری نسخه ۱ با موفقیت به نسخه ۵٫۵ منتقل شد؛ همه منابع، زمین‌ها و ساختمان‌هایت حفظ شده‌اند.'))), 'ok');
     }
     if (offlineInfo) {
       var info = offlineInfo;
@@ -8237,6 +9863,7 @@ input{font-family:inherit}
     st.seenV3 = true;   // new players got the 10-step tutorial; the v3 "what's new" modal is for returning players
     st.v4.seenV4 = true;
     st.v5.seenV5 = true;
+    if (st.v55) st.v55.seenV55 = true;
     firstRun = false;
     closeModal();
     scheduleSave();
@@ -8354,6 +9981,7 @@ input{font-family:inherit}
       case 'streakdone': closeModal(); afterStartFlow(); break;
       case 'ach': achModal(); break;
       case 'whatsnew': whatsNewModal(); break;
+      case 'whatsnew55': v55WhatsNewModal(); break;
       case 'whatsnewdone':
         st.seenV2 = true; scheduleSave();
         queueModal(afterStartFlow);
@@ -8510,13 +10138,21 @@ input{font-family:inherit}
     var h = modalHead('اتاق جنگ', 'sword');
     h += tabsHtml(tab, [['march', 'لشکرکشی', 'sword'], ['wars', 'جنگ‌ها', 'flame'], ['defend', 'دفاع', 'shield'], ['log', 'گزارش', 'book']]);
     if (tab === 'march') {
-      h += '<div class="note">قدرت سپاه: <b>' + fmt(Math.floor(armyPower())) + '</b> • قدرت دفاعی: <b>' + fmt(Math.floor(defensePower())) + '</b> • سربازان: <b>' + fmt(armyCount()) + '</b> از <b>' + fmt(unitCap()) + '</b><br>برای فتح، روی زمین رقیب در نقشه بزن و «لشکرکشی» را انتخاب کن، یا از اینجا به پایتخت همسایه حمله کن. هر لشکرکشی ۲۰ غذا می‌خواهد و سپاه روی نقشه قطعه‌به‌قطعه حرکت می‌کند.</div>';
+      h += '<div class="note">قدرت سپاه: <b>' + fmt(Math.floor(armyPower())) + '</b> • قدرت دفاعی: <b>' + fmt(Math.floor(defensePower())) + '</b> • سربازان: <b>' + fmt(armyCount()) + '</b> از <b>' + fmt(unitCap()) + '</b><br>برای فتح، روی زمین رقیب در نقشه بزن و «لشکرکشی» را انتخاب کن، یا از اینجا به پایتخت همسایه حمله کن. هزینهٔ غذا و سرعت سپاه به حالت حمله بستگی دارد و سپاه روی نقشه قطعه‌به‌قطعه حرکت می‌کند.</div>';
+      if (st.v55) {
+        h += '<div class="sec-title" style="margin-top:0">' + icImg('sword') + ' حالت حمله</div><div class="rowbtns">';
+        for (var mi = 0; mi < V55_ATTACK_MODES.length; mi++) {
+          var mm = V55_ATTACK_MODES[mi];
+          h += '<button class="btn small' + (st.v55.attackMode === mm.id ? ' primary' : ' ghost') + '" data-act="v55mode" data-mode="' + mm.id + '">' + icImg(mm.icon) + ' ' + mm.name + ' • ' + fmt(mm.food) + ' غذا</button>';
+        }
+        h += '</div><div class="sub">' + v55AttackMode(st.v55.attackMode).desc + ' — حالت فعلی: ' + v55ModeName(st.v55.attackMode) + '</div>';
+      }
       for (var a = 0; a < AI_DEFS.length; a++) {
         var d = AI_DEFS[a], lands = aiLands(a), cap = aiCapital(a), w = v3AtWar(a);
         if (lands <= 0) continue;
         h += '<div class="urow small"><span class="dot" style="background:' + d.color + '"></span><div><div class="bname">' + esc(d.name) + ' <span class="sub">' + esc(d.title) + ' • ' + v3PersonName(d.person) + '</span></div>' +
           '<div class="bdesc">زمین‌ها: ' + fmt(lands) + ' • قدرت: ' + fmt(aiPower(a)) + ' • رابطه: ' + fmt(Math.round(st.diplo[a].rel)) + (w ? ' • <b style="color:#ff9d8f">در جنگ (امتیاز ' + fmt(w.score) + ')</b>' : '') + ' • دفاع پایتخت: ' + fmt(cap >= 0 ? aiDefense(a, cap) : 0) + '</div></div>';
-        if (cap >= 0) h += '<button class="btn small' + (armyCount() < 1 || st.res.food < 20 ? ' poor' : '') + '" data-act="v3march" data-ai="' + a + '" data-plot="' + cap + '">' + (w ? 'لشکرکشی' : 'اعلام جنگ و حمله') + '</button>';
+        if (cap >= 0) h += '<button class="btn small' + (armyCount() < 1 || st.res.food < v55AttackFood(st.v55.attackMode) ? ' poor' : '') + '" data-act="v3march" data-ai="' + a + '" data-plot="' + cap + '">' + (w ? 'لشکرکشی' : 'اعلام جنگ و حمله') + '</button>';
         h += '</div>';
       }
       h += '<div class="sub" style="margin-top:8px">سپاه ضعیف؟ از «شورا ← سپاه» سرباز آموزش بده، دیوار و برج بساز و از «قهرمانان» فرمانده نظامی فعال کن.</div>';
@@ -8531,7 +10167,7 @@ input{font-family:inherit}
           h += '<div class="pbar war"><i style="width:' + clamp(wr.score, 0, 150) / 1.5 + '%"></i></div>';
           h += '<div class="qdesc">پیروزی: ' + fmt(wr.wins) + ' • شکست: ' + fmt(wr.losses) + ' • یورش بعدی دشمن: ' + fmtTime(rem) + '</div>';
           h += '<div class="rowbtns">';
-          if (nt >= 0) h += '<button class="btn small' + (armyCount() < 1 || st.res.food < 20 ? ' poor' : '') + '" data-act="v3march" data-ai="' + wr.ai + '" data-plot="' + nt + '">' + icImg('sword') + ' لشکرکشی به نزدیک‌ترین زمین</button>';
+          if (nt >= 0) h += '<button class="btn small' + (armyCount() < 1 || st.res.food < v55AttackFood(st.v55.attackMode) ? ' poor' : '') + '" data-act="v3march" data-ai="' + wr.ai + '" data-plot="' + nt + '">' + icImg('sword') + ' لشکرکشی به نزدیک‌ترین زمین</button>';
           if (wr.score >= 100 || wr.wins >= 2) h += '<button class="btn small primary" data-act="v3peace" data-ai="' + wr.ai + '">' + icImg('flag') + ' پیمان صلح (+غرامت)</button>';
           h += '</div>';
           if (wr.score < 100 && wr.wins < 2) h += '<div class="sub" style="margin-top:4px">برای صلح: امتیاز جنگ ۱۰۰ یا ۲ پیروزی (' + fmt(wr.score) + '/۱۰۰ • ' + fmt(wr.wins) + '/۲)</div>';
@@ -9514,6 +11150,302 @@ input{font-family:inherit}
     }
   });
   // ------------------------------------------------------------------
+  // 6e. v5.5 UI: «امپراتوری ۵٫۵» hub (haft, chronicles, hospital, defense/banner/walls,
+  //     great wonders, hall of legends), path choice, ending, what's-new, badges
+  // ------------------------------------------------------------------
+  function v55UpdateHUD() {
+    if (!st || !st.v55) return;
+    var n = 0;
+    for (var i = 0; i < V55_HAFT.length; i++) if (!st.v55.haft.done[i] && v55HaftReady(i)) n++;
+    for (var c = 0; c < V55_CHRONICLES.length; c++) if (!st.v55.chronicles.claimed[c] && v55ChronReady(c)) n++;
+    if (v55WoundedTotal() > 0 && buildCount('hospital') > 0) n++;
+    var b = document.getElementById('v55Badge');
+    if (b) { b.classList.toggle('hidden', n <= 0); if (n > 0) b.textContent = fmt(n); }
+  }
+
+  function v55RewardLine(rew) {
+    return '<div class="sub">جایزه: ' + esc(seasonRewardText(rew)) + '</div>';
+  }
+
+  function v55HaftPanelHtml() {
+    var h = '';
+    h += '<div class="note">هفت‌خوان رستم: هفت آزمون با کارهای واقعی امپراتوری. هر آزمون را که کامل کنی، دکمهٔ «ثبت» فعال می‌شود و جایزه‌اش را می‌گیری. با کامل‌کردن هر هفت خوان، فصل «هفت‌خوان رستم» در داستان کامل می‌شود.</div>';
+    if (!st.v55.haft.started) h += '<button class="btn primary" data-act="v55start">' + icImg('sword') + ' شروع هفت‌خوان رستم</button>';
+    // boss card
+    var my = Math.round(warPower() * 1.15), bossDone = st.v55.counters.boss >= 1;
+    h += '<div class="qitem' + (bossDone ? ' done' : ' cur') + '"><div class="qtop">' + icImg('flame') + '<div class="qtitle">دیو سپید <span class="sub">قدرت لازم: ' + fmt(V55_BOSS_POWER) + '</span></div><div class="sub">قدرت تو: ' + fmt(my) + '</div></div>';
+    h += '<div class="qdesc">خوان هفتم: با سپاهت به دیو سپید حمله کن. قدرت مؤثر سپاه تو: ' + fmt(my) + ' در برابر ' + fmt(V55_BOSS_POWER) + '.</div>';
+    h += '<div class="qbar"><i style="width:' + Math.min(100, my / V55_BOSS_POWER * 100).toFixed(1) + '%"></i></div>';
+    h += '<div class="qfoot">' + (bossDone ? '<span class="tag ok">' + icImg('check') + ' شکست خورد</span>' : '<button class="btn small primary' + (my < V55_BOSS_POWER ? ' poor' : '') + '" data-act="v55boss">' + icImg('sword') + ' نبرد با دیو سپید</button>') + '</div></div>';
+    for (var i = 0; i < V55_HAFT.length; i++) {
+      var sg = V55_HAFT[i], done = st.v55.haft.done[i], ready = v55HaftReady(i);
+      var cur = Math.min(sg.need, st.v55.counters[sg.key] || 0);
+      h += '<div class="qitem' + (done ? ' done' : (ready ? ' cur' : ' locked')) + '"><div class="qtop">' + icImg(sg.icon) + '<div class="qtitle">' + esc(sg.name) + '</div><div class="sub">' + fmt(cur) + ' / ' + fmt(sg.need) + '</div></div>';
+      h += '<div class="qdesc">' + esc(sg.desc) + '</div><div class="qbar"><i style="width:' + (done ? 100 : (cur / sg.need * 100)) + '%"></i></div>';
+      h += '<div class="qfoot">' + v55RewardLine(sg.reward);
+      if (done) h += '<span class="tag ok">' + icImg('check') + ' ثبت شد</span>';
+      else if (ready) h += '<button class="btn small primary" data-act="v55haftclaim" data-i="' + i + '">ثبت و دریافت جایزه</button>';
+      else h += '<span class="sub">در انتظار انجام…</span>';
+      h += '</div></div>';
+    }
+    return h;
+  }
+
+  function v55ChroniclesPanelHtml() {
+    v55EnsureChronicles();
+    var ch = st.v55.chronicles, now = Date.now();
+    var left = (ch.week + 1) * V5_WEEK_MS - now;
+    var h = '<div class="note">کرونیکل‌های جهان: سه هدف مشترک برای همهٔ بازیکنان جهان. نوار پیشرفت، مجموع تلاش تو و بازیکنان دیگر جهان را نشان می‌دهد. وقتی کرونیکل کامل شد، پاداش جمعی را بگیر. هر هفته از نو شروع می‌شود.</div>';
+    h += '<div class="kv"><span>' + icImg('hourglass') + ' تا پایان دورهٔ کرونیکل</span><b>' + v5Left(left) + '</b></div>';
+    for (var i = 0; i < V55_CHRONICLES.length; i++) {
+      var d = V55_CHRONICLES[i], total = v55ChronTotal(i), ready = total >= d.target, claimed = ch.claimed[i];
+      h += '<div class="qitem' + (claimed ? ' done' : (ready ? ' cur' : '')) + '"><div class="qtop">' + icImg(d.icon) + '<div class="qtitle">' + esc(d.name) + '</div><div class="sub">' + fmt(total) + ' / ' + fmt(d.target) + '</div></div>';
+      h += '<div class="qdesc">' + esc(d.desc) + '</div>';
+      h += '<div class="pbar"><i style="width:' + Math.min(100, total / d.target * 100).toFixed(1) + '%"></i></div>';
+      h += '<div class="tags" style="margin-top:6px"><span class="tag">' + icImg('people') + ' سهم تو: ' + fmt(Math.floor(ch.c[d.key] || 0)) + '</span><span class="tag">' + icImg('star') + ' جهان: ' + fmt(Math.floor(ch.npc[d.key] || 0)) + '</span></div>';
+      h += '<div class="qfoot">' + v55RewardLine(d.reward);
+      if (claimed) h += '<span class="tag ok">' + icImg('check') + ' دریافت شد</span>';
+      else if (ready) h += '<button class="btn small primary" data-act="v55chronclaim" data-i="' + i + '">' + icImg('gift') + ' دریافت پاداش جمعی</button>';
+      else h += '<span class="sub">در انتظار تلاش جهانی…</span>';
+      h += '</div></div>';
+    }
+    return h;
+  }
+
+  function v55HospitalPanelHtml() {
+    var h = '', lv = bldLvl('hospital'), now = Date.now();
+    if (lv < 1) {
+      h += '<div class="note">بیمارستانی نداری. بیمارستان (از سطح امپراتوری ۶) سربازان مجروح را با نصف هزینه و نصف زمان آموزش درمان می‌کند. در پنل زمین‌های خالی آن را بساز.</div>';
+    } else {
+      h += '<div class="note">بیمارستان سطح <b>' + fmt(lv) + '</b> — درمان با <b>۵۰٪ هزینه</b> و <b>۵۰٪ زمان</b> آموزش. هر مجروح در نبردهای شکست‌خورده به بیمارستان می‌آید.</div>';
+      h += '<div class="tags"><span class="tag ok">' + icImg('hospital') + ' سرعت ساخت: +' + fmt(Math.round((v55BuildSpeed() - 1) * 100)) + '٪</span><span class="tag">' + icImg('power') + ' مجروح‌ها: ' + fmt(v55WoundedTotal()) + '</span></div>';
+    }
+    var any = false;
+    for (var k in UNITS) {
+      var w = st.v55.wounded[k] || 0;
+      if (w < 1) continue;
+      any = true;
+      var cost = v55HospitalCost(k, 1), time = v55HospitalTime(k);
+      h += '<div class="urow small">' + icImg(UNITS[k].icon) + '<div><div class="bname">' + UNITS[k].name + ' <span class="sub">مجروح: ' + fmt(w) + '</span></div><div class="bdesc">هزینه هر نفر: ' + costRow(cost) + ' • زمان درمان: ' + fmtTime(time) + '</div></div>';
+      if (lv >= 1) h += '<button class="btn small' + (canAfford(cost) ? '' : ' poor') + '" data-act="v55heal" data-unit="' + k + '" data-n="1">درمان ۱ نفر</button>';
+      h += '</div>';
+    }
+    if (!any) h += '<div class="sub" style="margin-top:6px">مجروحی برای درمان نیست. در نبردهای شکست‌خورده سربازان مجروح می‌شوند.</div>';
+    if (lv >= 1 && any) h += '<button class="btn primary" style="margin-top:8px" data-act="v55healall">' + icImg('hospital') + ' درمان همهٔ مجروح‌ها (۵۰٪ هزینه و زمان)</button>';
+    if (st.v55.healing && st.v55.healing.length) {
+      h += '<div class="sec-title">' + icImg('hourglass') + ' در حال درمان</div>';
+      for (var i = 0; i < st.v55.healing.length; i++) {
+        var e = st.v55.healing[i], rem = Math.max(0, (e.at - now) / 1000);
+        h += '<div class="jrow"><div class="jt">' + (rem > 0 ? fmtTime(rem) : 'آماده') + '</div><div class="jx">' + fmt(e.n) + ' ' + UNITS[e.unit].name + ' — ' + (rem > 0 ? 'در بیمارستان' : 'ترخیص می‌شود…') + '</div></div>';
+      }
+    }
+    return h;
+  }
+
+  function v55DefensePanelHtml() {
+    var h = '';
+    // banners
+    h += '<div class="sec-title" style="margin-top:0">' + icImg('banner') + ' درفش امپراتوری</div>';
+    h += '<div class="note">درفش، مورال سپاه را بالا می‌برد. درفش‌خانه +۲٪ قدرت سپاه به ازای هر سطح (حداکثر ۱۰ سطح) می‌دهد؛ درفش انتخابی هم بونوس خودش را اضافه می‌کند.</div>';
+    for (var i = 0; i < V55_BANNERS.length; i++) {
+      var b = V55_BANNERS[i], locked = (b.req === 'derafsh' && !st.v55.derafsh) || (b.req === 'rakhsh' && !st.v55.rakhsh);
+      h += '<button class="choice' + (st.v55.banner === b.id ? ' on' : '') + '" style="' + (st.v55.banner === b.id ? 'border-color:#ffd23f;background:rgba(255,210,63,.1);' : '') + (locked ? 'opacity:.5;' : '') + '" data-act="v55banner" data-id="' + b.id + '"' + (locked ? ' disabled' : '') + '><div class="ct">' + icImg(b.icon) + ' ' + esc(b.name) + (st.v55.banner === b.id ? ' <span class="tag gold">انتخاب‌شده</span>' : '') + (locked ? ' <span class="tag bad">' + icImg('lock') + ' قفل</span>' : '') + '</div><div class="cd">' + esc(b.desc) + '</div></button>';
+    }
+    // walls
+    h += '<div class="sec-title">' + icImg('wall') + ' دیوارها — بونوس ضربی (۱ + نرخ)^سطح − ۱</div>';
+    h += '<div class="note">بونوس دیوارها <b>ضربی</b> است، نه جمعی: مثلاً دیوار رومی سطح ۱۰ = ۱٫۰۳^۱۰ = ۳۴٫۴٪ دفاع بیشتر (نه ۳۰٪). هر سه دیوار با هم ضرب می‌شوند.</div>';
+    for (var w = 0; w < V55_WALLS.length; w++) {
+      var wd = V55_WALLS[w], lv = bldLvl(wd.id), bonus = v55WallBonus(wd.id), sel = st.v55.wallPick === wd.id;
+      h += '<button class="choice" style="' + (sel ? 'border-color:#ffd23f;background:rgba(255,210,63,.08);' : '') + '" data-act="v55wallpick" data-id="' + wd.id + '"><div class="ct">' + icImg(wd.icon) + ' ' + esc(wd.name) + ' <span class="sub">سطح ' + fmt(lv) + ' از ۱۰</span>' + (sel ? ' <span class="tag gold">دیوار اصلی</span>' : '') + '</div><div class="cd">' + esc(wd.desc) + ' • بونوس فعلی: <b>' + fmt1(bonus * 100) + '٪</b> (ضریب ' + Math.pow(1 + wd.rate, lv).toFixed(3) + ') • باز شدن از سطح امپراتوری ' + fmt(wd.lvlReq) + '</div></button>';
+    }
+    var tot = (v55WallMult() - 1) * 100;
+    h += '<div class="gainrow"><span>' + icImg('shield') + ' بونوس کل دیوارها (ضربی)</span><b>+' + fmt1(tot) + '٪</b></div>';
+    // tower + warehouse + arch
+    var tl = bldLvl('tower');
+    h += '<div class="sec-title">' + icImg('tower') + ' برج دیده‌بانی و هدف‌گیری منجنیق</div>';
+    h += '<div class="note">سطح برج: <b>' + fmt(tl) + '</b> • هدف‌گیری منجنیق: <b>' + v55TowerTierName() + '</b> (سطح ۱ تا ۲ تصادفی، ۳ تا ۴ انبار، ۵+ همه) • آسیب محاصره: +' + fmt(Math.round((v55SiegeMult() - 1) * 100)) + '٪</div>';
+    h += '<div class="kv"><span>' + icImg('warehouse') + ' محافظت انبار از غارت</span><b>' + fmt1(v55Protection() * 100) + '٪ (انبار سطح ' + fmt(bldLvl('warehouse')) + ')</b></div>';
+    // architecture tiers
+    h += '<div class="sec-title">' + icImg('tower') + ' معماری — سرعت ساخت پله‌ای (+۱/۳/۶/۱۰/۱۵٪)</div>';
+    var al = st.v55.archLvl | 0;
+    h += '<div class="note">سطح معماری: <b>' + fmt(al) + ' از ۵</b> • سرعت ساخت فعلی: <b>+' + fmt(Math.round((v55BuildSpeed() - 1) * 100)) + '٪</b>' + (buildCount('siratbridge') > 0 ? ' (شامل +۱۵٪ پل صراط)' : '') + '<br>سرعت ساخت روی زمان ذوب کوره، درمان بیمارستان و زمان نمایش‌داده‌شدهٔ ساخت اثر می‌گذارد.</div>';
+    if (!st.tech.architecture) h += '<div class="note">برای شروع، پژوهش «معماری» را در شورا کامل کن.</div>';
+    else if (al < 5) {
+      var ac = v55ArchCost();
+      h += '<button class="btn' + (canAfford(ac) ? ' primary' : ' poor') + '" data-act="v55archup">' + icImg('tower') + ' ارتقای معماری به سطح ' + fmt(al + 1) + ' (+' + fmt(Math.round(V55_ARCH_TIERS[al + 1] * 100)) + '٪) ' + costRow(ac).replace('class="costrow"', 'class="costrow inline"') + '</button>';
+    } else h += '<div class="note" style="text-align:center">معماری در بالاترین سطح است (+۱۵٪).</div>';
+    return h;
+  }
+
+  function v55WondersPanelHtml() {
+    var h = '<div class="note">شگفتی‌های بزرگ (Great Wonders): هر کدام یک بار در امپراتوری ساخته می‌شوند، بونوس دائمی به کل امپراتوری می‌دهند و برای فصل پایانی «یزدگرد، آخرین راه» لازم‌اند. برای ساخت، در پنل یک زمین خالی (سطح امپراتوری ۱۰+) آن را انتخاب کن.</div>';
+    var list = ['persepolis', 'siratbridge'];
+    for (var i = 0; i < list.length; i++) {
+      var id = list[i], d = BUILDINGS[id], built = buildCount(id) > 0;
+      h += '<div class="qitem' + (built ? ' done' : ' cur') + '"><div class="qtop">' + icImg(d.icon) + '<div class="qtitle">' + d.name + '</div>' + (built ? '<span class="tag ok">' + icImg('check') + ' ساخته شد</span>' : '') + '</div>';
+      h += '<div class="qdesc">' + d.desc + '</div>';
+      h += '<div class="qfoot">' + costRow(d.cost) + '<span class="sub">زمان ساخت: ' + fmtTime(v55TimeAt(d.baseTime || 60, 1) / v55BuildSpeed()) + '</span></div></div>';
+    }
+    h += '<div class="gainrow"><span>' + icImg('gold') + ' بونوس طلای تخت جمشید</span><b>' + (buildCount('persepolis') > 0 ? '+۱۰٪ فعال' : '—') + '</b></div>';
+    h += '<div class="gainrow"><span>' + icImg('tower') + ' سرعت ساخت پل صراط</span><b>' + (buildCount('siratbridge') > 0 ? '+۱۵٪ فعال' : '—') + '</b></div>';
+    h += '<div class="kv"><span>سرعت ساخت فعلی</span><b>+' + fmt(Math.round((v55BuildSpeed() - 1) * 100)) + '٪</b></div>';
+    return h;
+  }
+
+  function v55HallPanelHtml() {
+    var h = '', done = st.story.done;
+    if (!done) {
+      h += '<div class="note">تالار افسانه‌ها با کامل‌کردن پرده هشتم «شاهان و امپراتوری‌ها» و ساخت یک شگفتی بزرگ باز می‌شود. این خلاصهٔ امپراتوری تو تا این لحظه است:</div>';
+    } else {
+      h += '<div class="qitem hero"><div class="qtop">' + icImg('crown') + '<div class="qtitle">تالار افسانه‌ها</div><div class="sub">پایان داستان</div></div><div class="qdesc">' + esc(v55EndingText().summary) + '</div></div>';
+    }
+    var rows = [
+      ['فرمانروا', st.name], ['سطح امپراتوری', fmt(calcLevel())], ['قدرت', fmt(calcPower())], ['زمین‌ها', fmt(st.plots.length)],
+      ['راه برگزیده', st.v55.path ? v55PathName(st.v55.path) : '—'], ['هفت‌خوان', fmt(v55HaftDone()) + ' از ۷'],
+      ['کرونیکل‌ها', fmt(st.v55.chronicles.claimed.filter(Boolean).length) + ' از ۳'],
+      ['شگفتی‌های بزرگ', fmt((buildCount('persepolis') > 0 ? 1 : 0) + (buildCount('siratbridge') > 0 ? 1 : 0)) + ' از ۲'],
+      ['قهرمانان', fmt(heroesOwned()) + ' از ' + fmt(HEROES.length)], ['یادگارها', fmt(relicsOwned()) + ' از ' + fmt(RELICS.length)],
+      ['آهن تولیدشده', fmt(st.v55.totalIron || 0)], ['کالاهای تازه', fmt(st.stats.v55Goods || 0)], ['مجروحان درمان‌شده', fmt(st.stats.healed || 0)]
+    ];
+    for (var i = 0; i < rows.length; i++) h += '<div class="kv"><span>' + rows[i][0] + '</span><b>' + esc(String(rows[i][1])) + '</b></div>';
+    if (done) h += '<button class="btn primary" style="margin-top:10px" data-act="v55replayend">' + icImg('book') + ' دیدن دوبارهٔ صحنهٔ پایان</button>';
+    return h;
+  }
+
+  function v55OpenHub(tab) {
+    if (mode !== 'play') return;
+    tab = tab || 'haft';
+    modalTab = tab;
+    var h = modalHead('امپراتوری ۵٫۵', 'tower');
+    h += tabsHtml(tab, [['haft', 'هفت‌خوان', 'sword'], ['chronicles', 'کرونیکل', 'book'], ['hospital', 'بیمارستان', 'hospital'], ['defense', 'درفش و دیوار', 'shield'], ['wonders', 'شگفتی‌ها', 'persepolis'], ['hall', 'تالار افسانه‌ها', 'crown']]);
+    if (tab === 'haft') h += v55HaftPanelHtml();
+    else if (tab === 'chronicles') h += v55ChroniclesPanelHtml();
+    else if (tab === 'hospital') h += v55HospitalPanelHtml();
+    else if (tab === 'defense') h += v55DefensePanelHtml();
+    else if (tab === 'wonders') h += v55WondersPanelHtml();
+    else h += v55HallPanelHtml();
+    h += '<button class="btn ghost" style="margin-top:10px" data-act="closemodal">بستن</button>';
+    openModal(h, 'v55hub');
+  }
+
+  // ---------------- path choice, ending, hall ----------------
+  function v55PathModal() {
+    if (st.v55.path) { toast('راهت را برگزیده‌ای: ' + v55PathName(st.v55.path), ''); return; }
+    var h = modalHead('تخت و تاج — برگزیدن راه', 'crown');
+    h += '<p>سه راه در برابر تاج گشوده است. هر راه بونوس دائمی خودش را دارد و پایان داستان را رقم می‌زند:</p><div class="choices">';
+    for (var i = 0; i < V55_PATH_ORDER.length; i++) {
+      var p = V55_PATHS[V55_PATH_ORDER[i]];
+      h += '<button class="choice" data-act="v55setpath" data-path="' + p.id + '"><div class="ct">' + icImg(p.icon) + ' ' + esc(p.name) + '</div><div class="cd">' + esc(p.desc) + '</div></button>';
+    }
+    h += '</div><button class="btn ghost" style="margin-top:10px" data-act="closemodal">بستن</button>';
+    openModal(h, 'v55path');
+  }
+  function v55EndingText() {
+    var path = st.v55.path;
+    if (path === 'war') return {
+      title: 'پایان راه جنگ — شاهنشاه فاتح',
+      summary: 'راه جنگ را برگزیدی: سپاه تو مرزها را گشود و امپراتوری در سایهٔ شمشیر ایستاد. در تالار افسانه‌ها نامت کنار سرداران بزرگ حک شده است.',
+      texts: [
+        'سپاه تو از کوه‌ها گذشت و دروازه‌های شهرهای دور را گشود. پرچم‌هایت بر فراز دیوارهای فتح‌شده در اهتزازند و دشمنان از شنیدن نامت می‌لرزند.',
+        'تخت جمشید و پل صراط یادگار عصر تو شدند؛ اما آنچه در تالار افسانه‌ها می‌ماند، داستان فرمانروایی است که با شمشیر، اما با عدالت، سرزمین‌ها را یکی کرد.'
+      ]
+    };
+    if (path === 'trade') return {
+      title: 'پایان راه تجارت — شاهنشاه بازرگان',
+      summary: 'راه تجارت را برگزیدی: کاروان‌ها از هر سو به بازارهایت آمدند و خزانه‌ات از طلا و کالا پر شد. در تالار افسانه‌ها نامت کنار بزرگ‌ترین بازرگانان تاریخ است.',
+      texts: [
+        'کاروان‌ها از راه ابریشم تا دورترین بندرها می‌آیند. سکه‌های تو در بازارها دست‌به‌دست می‌گردند و نام امپراتوری‌ات با اعتماد و رونق گره خورده است.',
+        'تخت جمشید و پل صراط نشانهٔ شکوه عصر تواند؛ اما میراث تو جاده‌هایی است که مردم و کالاها را به هم پیوند داد و دل‌ها را آباد کرد.'
+      ]
+    };
+    if (path === 'culture') return {
+      title: 'پایان راه فرهنگ — شاهنشاه خردمند',
+      summary: 'راه فرهنگ را برگزیدی: کتابخانه‌ها، دانش و هنر در سرزمینت شکوفا شد و نامت با خرد و زیبایی جاودان گشت. در تالار افسانه‌ها نامت کنار دانایان بزرگ می‌درخشد.',
+      texts: [
+        'کتابخانه‌ها و آتشکده‌ها روشن‌اند و شاعران و دانشمندان از سراسر جهان به درگاهت می‌آیند. سرزمین تو به سرزمین خرد و هنر شهره شد.',
+        'تخت جمشید و پل صراط یادگار عصر تواند؛ اما آنچه جاودان می‌ماند، اندیشه‌ها و افسانه‌هایی است که مردم برای نسل‌های بعد به یادگار می‌گذارند.'
+      ]
+    };
+    return {
+      title: 'پایان عصر پهلوانان و شاهان',
+      summary: 'داستان هشت‌پرده‌ای امپراتوری تو به پایان رسید و نام فرمانروا در تالار افسانه‌ها جاودان شد.',
+      texts: [
+        'هشت پرده گذشت: از یک قلعهٔ تنها تا امپراتوری‌ای که پهلوانان و شاهان به آن افتخار می‌کنند. رستم، رخش، سیاوش، کاوه و یزدگرد همه در این راه همراه تو بودند.',
+        'شگفتی بزرگ سر به آسمان کشید و نورش از فرسنگ‌ها دیده می‌شود. از این پس داستان تو را در تالار افسانه‌ها خواهند خواند.'
+      ]
+    };
+  }
+  function v55HallModal() {
+    var e = v55EndingText();
+    var h = modalHead('تالار افسانه‌ها', 'crown');
+    h += '<div class="qitem hero"><div class="qtop">' + icImg('crown') + '<div class="qtitle">' + esc(e.title) + '</div></div><div class="qdesc">' + esc(e.summary) + '</div></div>';
+    h += v55HallPanelHtml();
+    h += '<button class="btn primary" style="margin-top:10px" data-act="closemodal">پایان</button>';
+    openModal(h, 'v55hall');
+  }
+  function v55EndingFlow() {
+    var e = v55EndingText();
+    var scene = st.v55.path === 'war' ? 'battle' : (st.v55.path === 'trade' ? 'silkroad' : 'wonder');
+    showSlides(7, function () { v55HallModal(); }, { act: 7, scene: scene, title: e.title, texts: e.texts });
+  }
+
+  // ---------------- what's new ----------------
+  function v55WhatsNewModal() {
+    var h = modalHead('تازه‌های نسخه ۵٫۵ — عصر پهلوانان و شاهان', 'star');
+    h += '<p>امپراتوری تو از نسخه ۵ با همه چیز منتقل شد. حالا نوبت عصر پهلوانان و شاهان است: پرده‌های هفتم و هشتم، ساختمان‌های تازه، آهن و کریستال و فیزیک نو.</p>';
+    for (var i = 0; i < V55_WHATS_NEW.length; i++) h += '<div class="news"><img src="' + icon(V55_WHATS_NEW[i][0]) + '" alt=""><div><div class="nt">' + V55_WHATS_NEW[i][1] + '</div><div class="nd">' + V55_WHATS_NEW[i][2] + '</div></div></div>';
+    h += '<button class="btn primary" style="margin-top:12px" data-act="v55whatsnewdone">' + icImg('crown') + ' بزن بریم!</button>';
+    openModal(h, 'whatsnew55');
+  }
+
+  // ---------------- click handling ----------------
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var el = t && t.closest ? t.closest('[data-act]') : null;
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'tab' && modalKind === 'v55hub') { v55OpenHub(el.getAttribute('data-tab')); return; }
+    if (act.indexOf('v55') !== 0) return;
+    if (mode !== 'play' && act !== 'v55whatsnewdone') return;
+    switch (act) {
+      case 'v55hub': Sound.play('tap'); v55OpenHub(el.getAttribute('data-tab') || 'haft'); break;
+      case 'v55haft': Sound.play('tap'); v55OpenHub('haft'); break;
+      case 'v55wonders': Sound.play('tap'); v55OpenHub('wonders'); break;
+      case 'v55start': v55StartHaft(); v55OpenHub('haft'); break;
+      case 'v55haftclaim': v55HaftClaim(parseInt(el.getAttribute('data-i'), 10)); v55OpenHub('haft'); break;
+      case 'v55boss': v55HaftBoss(); v55OpenHub('haft'); break;
+      case 'v55rakhsh':
+        if (v55SummonRakhsh()) { if (modalKind === 'quests') questsModal('story'); else v55OpenHub('haft'); }
+        break;
+      case 'v55siyavash':
+        if (v55SiyavashTrial()) { if (modalKind === 'quests') questsModal('story'); else v55OpenHub('haft'); }
+        break;
+      case 'v55path': v55PathModal(); break;
+      case 'v55setpath':
+        if (v55SetPath(el.getAttribute('data-path'))) { closeModal(); questsModal('story'); }
+        break;
+      case 'v55chronclaim': v55ChronClaim(parseInt(el.getAttribute('data-i'), 10)); v55OpenHub('chronicles'); break;
+      case 'v55heal': v55HealUnit(el.getAttribute('data-unit'), parseInt(el.getAttribute('data-n'), 10) || 1); v55OpenHub('hospital'); break;
+      case 'v55healall': v55HealAll(); v55OpenHub('hospital'); break;
+      case 'v55banner': v55SetBanner(el.getAttribute('data-id')); v55OpenHub('defense'); break;
+      case 'v55wallpick': v55SetWall(el.getAttribute('data-id')); v55OpenHub('defense'); break;
+      case 'v55archup': v55ArchUpgrade(); v55OpenHub('defense'); break;
+      case 'v55mode': v55SetAttackMode(el.getAttribute('data-mode')); break;
+      case 'v55forge': v55ForgeIron(parseInt(el.getAttribute('data-plot'), 10)); if (sheetOpen) renderSheet(); break;
+      case 'v55refine': v55DoRefine(parseInt(el.getAttribute('data-plot'), 10), el.getAttribute('data-kind')); if (sheetOpen) renderSheet(); break;
+      case 'v55hero2': v55SetHero2(el.getAttribute('data-id')); if (sheetOpen) renderSheet(); else v55OpenHub('defense'); break;
+      case 'v55hall': v55OpenHub('hall'); break;
+      case 'v55replayend': closeModal(); v55EndingFlow(); break;
+      case 'v55whatsnew': v55WhatsNewModal(); break;
+      case 'v55whatsnewdone':
+        st.v55.seenV55 = true; scheduleSave();
+        queueModal(afterStartFlow);
+        closeModal();
+        break;
+      default: break;
+    }
+  });
+  // ------------------------------------------------------------------
   // 8b. v4 Net: optional multiplayer client (auto-detect, auth, sync, chat, attacks, shared dragon)
   //     Degrades to pure offline mode when no server answers.
   // ------------------------------------------------------------------
@@ -9983,7 +11915,7 @@ input{font-family:inherit}
     version: APP_VERSION,
     worldSeed: WORLD_SEED,
     worldSize: { w: WORLD_W, h: WORLD_H, plots: WORLD_N },
-    saveKeys: { v5: SAVE_KEY, v4: SAVE_V4_KEY, v4Backup: SAVE_V4_BACKUP_KEY, v3: SAVE_V3_KEY, v3Backup: SAVE_V3_BACKUP_KEY, v2: SAVE_V2_KEY, v2Backup: SAVE_V2_BACKUP_KEY, v1: SAVE_V1_KEY, v1Backup: SAVE_BACKUP_KEY },
+    saveKeys: { v55: SAVE_KEY, v5: SAVE_V5_KEY, v5Backup: SAVE_V5_BACKUP_KEY, v4: SAVE_V4_KEY, v4Backup: SAVE_V4_BACKUP_KEY, v3: SAVE_V3_KEY, v3Backup: SAVE_V3_BACKUP_KEY, v2: SAVE_V2_KEY, v2Backup: SAVE_V2_BACKUP_KEY, v1: SAVE_V1_KEY, v1Backup: SAVE_BACKUP_KEY },
     getState: function () { return st; },
     getProfile: function () {
       return {
@@ -10093,6 +12025,32 @@ input{font-family:inherit}
       initClan: v5Init, runWorldTick: v5WorldTick, nextUnlock: v5NextUnlock, unlock: v5Unlock
     },
     openHub: function (t) { v5OpenHub(t); },
+    // ---- v5.5 read API ----
+    getV55: function () {
+      var V = st.v55;
+      return {
+        unlocked: V.unlocked, act8: V.act8, derafsh: V.derafsh, rakhsh: V.rakhsh, siyavash: V.siyavash, path: V.path, banner: V.banner, wallPick: V.wallPick, hero2: V.hero2, attackMode: V.attackMode,
+        haft: { started: V.haft.started, done: V.haft.done.slice(), doneCount: v55HaftDone(), ready: V55_HAFT.map(function (x, i) { return v55HaftReady(i); }), counters: V.counters },
+        chronicles: { claimed: V.chronicles.claimed.slice(), totals: V55_CHRONICLES.map(function (x, i) { return v55ChronTotal(i); }), targets: V55_CHRONICLES.map(function (x) { return x.target; }) },
+        wounded: V.wounded, healing: V.healing.slice(), archLvl: V.archLvl, buildSpeed: v55BuildSpeed(), storageCap: v55StorageCap(1), totalIron: V.totalIron,
+        walls: V55_WALLS.map(function (w) { return { id: w.id, lvl: bldLvl(w.id), bonus: v55WallBonus(w.id) }; }), wallMult: v55WallMult(),
+        loot: V55_LOOT_TABLE, bossPower: V55_BOSS_POWER, bossReady: Math.round(warPower() * 1.15) >= V55_BOSS_POWER,
+        towerTier: v55TowerTier(), protection: v55Protection(), heroCap: v55HeroCap()
+      };
+    },
+    // ---- v5.5 actions ----
+    actions55: {
+      forgeIron: v55ForgeIron, refine: v55DoRefine, healUnit: v55HealUnit, healAll: v55HealAll,
+      setAttackMode: v55SetAttackMode, setBanner: v55SetBanner, setWall: v55SetWall, setHero2: v55SetHero2,
+      archUpgrade: v55ArchUpgrade, haftStart: v55StartHaft, haftClaim: v55HaftClaim, haftBoss: v55HaftBoss,
+      summonRakhsh: v55SummonRakhsh, siyavashTrial: v55SiyavashTrial, setPath: v55SetPath,
+      chronClaim: v55ChronClaim, worldTick: v55WorldTick, nextUnlock: v55NextUnlock, onEvent: v55OnEvent,
+      wallBonus: v55WallBonus, wallMult: v55WallMult, lootMult: v55LootMult, storageCap: v55StorageCap,
+      buildSpeed: v55BuildSpeed, costAt: v55CostAt, timeAt: v55TimeAt, hospitalCost: v55HospitalCost, hospitalTime: v55HospitalTime,
+      wound: v55Wound, haftReady: v55HaftReady
+    },
+    openV55Hub: function (t) { v55OpenHub(t); },
+    openV55Path: function () { v55PathModal(); },
     // Reserved for a future backend. In v2 everything runs locally and these stay unused.
     backend: {
       enabled: false,
