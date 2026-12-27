@@ -1,0 +1,9 @@
+{
+  "name": "pixel-empire-server",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Optional zero-dependency multiplayer server for Pixel Empire 4.0 (Telegram Mini App).",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node server.mjs" }
+}
